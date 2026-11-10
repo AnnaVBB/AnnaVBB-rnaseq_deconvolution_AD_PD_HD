@@ -214,7 +214,8 @@ clinical_file <- file.path(
 
 candidate_dir <- file.path(
   "results",
-  "candidate_ROSMAP"
+  "phase01",
+  "ROSMAP"
 )
 
 audit_dir <- file.path(

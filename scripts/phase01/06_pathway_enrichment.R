@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01 (2026-11): paletas, eixos e exportacao 300 dpi.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 06_pathway_enrichment.R
 #
@@ -43,22 +48,22 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/deseq2/AD_deseq2_results.tsv
-# results/deseq2/HD_deseq2_results.tsv
-# results/deseq2/PD_deseq2_results.tsv
+# results/phase01/core/deseq2/AD_deseq2_results.tsv
+# results/phase01/core/deseq2/HD_deseq2_results.tsv
+# results/phase01/core/deseq2/PD_deseq2_results.tsv
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/enrichment/
+# results/phase01/core/enrichment/
 #   ORA_GO_BP.tsv
 #   ORA_KEGG.tsv
 #   GSEA_GO_BP.tsv
 #   GSEA_KEGG.tsv
 #   enrichment_summary.tsv
 #
-# results/plots/AD/
-# results/plots/HD/
-# results/plots/PD/
+# results/phase01/core/figures/AD/
+# results/phase01/core/figures/HD/
+# results/phase01/core/figures/PD/
 #
 # ==============================================================================
 
@@ -131,17 +136,11 @@ n_gsea_terms <- 15
 # 3. CORES
 # ==============================================================================
 
-direction_colors <- c(
-  "Down" = "#2166AC",
-  "Up" = "#B2182B"
-)
+direction_colors <- PLOT_PALETTES$deg[c("Down", "Up")]
 
 
-ora_colors <- c(
-  "All" = "#666666",
-  "Down" = "#2166AC",
-  "Up" = "#B2182B"
-)
+ora_colors <- c("All" = "#666666", "Down" = PLOT_PALETTES$deg[["Down"]],
+                "Up" = PLOT_PALETTES$deg[["Up"]])
 
 
 # ==============================================================================
@@ -157,7 +156,7 @@ datasets <- c(
 
 deseq_files <- setNames(
   file.path(
-    "results/deseq2",
+    "results/phase01/core/deseq2",
     paste0(
       datasets,
       "_deseq2_results.tsv"
@@ -167,9 +166,9 @@ deseq_files <- setNames(
 )
 
 
-output_dir <- "results/enrichment"
+output_dir <- "results/phase01/core/enrichment"
 
-plots_dir <- "results/plots"
+plots_dir <- "results/phase01/core/figures"
 
 
 dir.create(
@@ -218,6 +217,21 @@ if (length(missing_files) > 0) {
 
 
 # ==============================================================================
+# Arquivos ORA/GSEA sao opcionais. Remover somente figuras de enriquecimento
+# da propria Fase 01 antes de recriar, evitando apresentar PNGs/PDFs antigos.
+for (dataset_name in datasets) {
+  for (database_name in c("GO_BP", "KEGG")) {
+    for (analysis_name in c("ORA", "GSEA")) {
+      prefix <- file.path(
+        plots_dir, dataset_name,
+        paste0("enrichment_", analysis_name, "_", database_name)
+      )
+      previous_figures <- paste0(prefix, c(".png", ".pdf"))
+      unlink(previous_figures[file.exists(previous_figures)])
+    }
+  }
+}
+
 # 6. FUNÇÕES AUXILIARES
 # ==============================================================================
 
@@ -866,7 +880,7 @@ plot_ora <- function(
       x = expression(
         -log[10]("adjusted p-value")
       ),
-      y = NULL,
+      y = "Termos enriquecidos",
       color = "Gene set",
       size = "Genes"
     ) +
@@ -878,7 +892,7 @@ plot_ora <- function(
         face = "bold"
       ),
       axis.text.y = element_text(
-        size = 8
+        size = 10
       ),
       legend.position = "right"
     )
@@ -895,12 +909,12 @@ plot_ora <- function(
   )
 
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
-    width = 10,
-    height = 7,
-    dpi = 300
+    width = 12,
+    height = max(7.5, 2.5 + 0.46 * nrow(plot_dt)),
+    dpi = 600
   )
 
 
@@ -1039,7 +1053,7 @@ plot_gsea <- function(
         alpha
       ),
       x = "Normalized Enrichment Score (NES)",
-      y = NULL,
+      y = "Conjuntos de genes",
       color = "Direction",
       size = "Gene set size"
     ) +
@@ -1051,7 +1065,7 @@ plot_gsea <- function(
         face = "bold"
       ),
       axis.text.y = element_text(
-        size = 8
+        size = 10
       ),
       legend.position = "right"
     )
@@ -1068,12 +1082,12 @@ plot_gsea <- function(
   )
 
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
-    width = 10,
-    height = 7,
-    dpi = 300
+    width = 12,
+    height = max(7.5, 2.5 + 0.46 * nrow(plot_dt)),
+    dpi = 600
   )
 
 

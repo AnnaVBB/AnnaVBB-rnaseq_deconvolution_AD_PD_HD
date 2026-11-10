@@ -21,11 +21,11 @@
 #
 # Entrada principal:
 #
-#   results/candidate_ROSMAP/counts/counts_ROSMAP_raw_main.tsv.gz
+#   results/phase01/ROSMAP/counts/counts_ROSMAP_raw_main.tsv.gz
 #
 # Metadata:
 #
-#   results/candidate_ROSMAP/metadata/metadata_ROSMAP.tsv
+#   results/phase01/ROSMAP/metadata/metadata_ROSMAP.tsv
 #
 # Objetivos
 # ---------
@@ -151,7 +151,8 @@ suppressPackageStartupMessages({
 
 candidate_dir <- file.path(
   "results",
-  "candidate_ROSMAP"
+  "phase01",
+  "ROSMAP"
 )
 
 counts_dir <- file.path(

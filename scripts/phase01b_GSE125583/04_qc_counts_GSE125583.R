@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01b (2026-11): paletas, eixos, PNG 600 dpi e PDF.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 04_qc_counts_GSE125583.R
 #
@@ -85,20 +90,20 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/counts/counts_GSE125583.tsv
+# results/phase01/GSE125583/counts/counts_GSE125583.tsv
 #
-# results/candidate_GSE125583/metadata/metadata_GSE125583.tsv
+# results/phase01/GSE125583/metadata/metadata_GSE125583.tsv
 #
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/qc/
+# results/phase01/GSE125583/qc/
 # ├── counts_GSE125583_DE_filtered.tsv
 # ├── gene_filter_summary.tsv
 # ├── sample_qc_summary.tsv
 # └── 04_qc_counts_GSE125583.txt
 #
-# results/candidate_GSE125583/plots/qc/
+# results/phase01/GSE125583/plots/qc/
 # ├── library_size_GSE125583.png
 # ├── detected_genes_GSE125583.png
 # ├── PCA_GSE125583_group.png
@@ -148,29 +153,24 @@ suppressPackageStartupMessages({
 # ==============================================================================
 
 counts_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "counts",
   "counts_GSE125583.tsv"
 )
 
 metadata_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "metadata",
   "metadata_GSE125583.tsv"
 )
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "qc"
 )
 
 plot_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
-  "plots",
+  "results", "phase01", "GSE125583", "figures",
   "qc"
 )
 
@@ -251,16 +251,9 @@ MIN_SAMPLES <- min(
 )
 
 # Paleta usada apenas para visualização.
-GROUP_COLORS <- c(
-  "Control" = "#7A7A7A",
-  "AD" = "#E67E22"
-)
+GROUP_COLORS <- tcc_group_colors("AD")
 
-SEX_COLORS <- c(
-  "F" = "#8E44AD",
-  "M" = "#2980B9",
-  "Missing" = "#9E9E9E"
-)
+SEX_COLORS <- PLOT_PALETTES$sex
 
 
 # ==============================================================================
@@ -1162,7 +1155,7 @@ p_library <- ggplot(
   labs(
     title = "Library size — GSE125583",
     subtitle = "Raw counts antes do pré-filtro",
-    x = NULL,
+    x = "Grupo",
     y = "Library size (escala log10)",
     fill = "Grupo"
   ) +
@@ -1171,7 +1164,7 @@ p_library <- ggplot(
     legend.position = "none"
   )
 
-ggsave(
+tcc_ggsave(
   filename = library_size_plot_file,
   plot = p_library,
   width = 7,
@@ -1214,7 +1207,7 @@ p_detected <- ggplot(
   labs(
     title = "Genes detectados por amostra — GSE125583",
     subtitle = "Gene detectado = count > 0",
-    x = NULL,
+    x = "Grupo",
     y = "Número de genes detectados",
     fill = "Grupo"
   ) +
@@ -1223,7 +1216,7 @@ p_detected <- ggplot(
     legend.position = "none"
   )
 
-ggsave(
+tcc_ggsave(
   filename = detected_genes_plot_file,
   plot = p_detected,
   width = 7,
@@ -1281,7 +1274,7 @@ p_pca_group <- ggplot(
   ) +
   qc_theme()
 
-ggsave(
+tcc_ggsave(
   filename = pca_group_plot_file,
   plot = p_pca_group,
   width = 7.5,
@@ -1332,7 +1325,7 @@ p_pca_sex <- ggplot(
   ) +
   qc_theme()
 
-ggsave(
+tcc_ggsave(
   filename = pca_sex_plot_file,
   plot = p_pca_sex,
   width = 7.5,
@@ -1384,7 +1377,7 @@ p_pca_age <- ggplot(
   ) +
   qc_theme()
 
-ggsave(
+tcc_ggsave(
   filename = pca_age_plot_file,
   plot = p_pca_age,
   width = 7.5,

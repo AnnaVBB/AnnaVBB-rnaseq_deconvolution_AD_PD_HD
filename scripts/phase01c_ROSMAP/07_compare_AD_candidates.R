@@ -104,14 +104,18 @@ TOP_PLOT_TERMS <- 15L
 # 2. CAMINHOS
 # ==============================================================================
 
+source("scripts/visualization/00_plot_style.R")
+
 gse_dir <- file.path(
   "results",
-  "candidate_GSE125583"
+  "phase01",
+  "GSE125583"
 )
 
 rosmap_dir <- file.path(
   "results",
-  "candidate_ROSMAP"
+  "phase01",
+  "ROSMAP"
 )
 
 comparison_dir <- file.path(
@@ -130,8 +134,7 @@ functional_dir <- file.path(
 )
 
 plot_dir <- file.path(
-  comparison_dir,
-  "plots"
+  rosmap_dir, "figures", "comparison_GSE125583"
 )
 
 for (d in c(
@@ -1345,16 +1348,21 @@ p_main <- ggplot(
     y = "log2FC — ROSMAP",
     color = "DEG principal"
   ) +
+  scale_color_manual(values = c(
+    Neither = "#8A8A8A", GSE125583_only = "#532380",
+    ROSMAP_only = "#C3A3DF", ROSMAP_adjusted_only = "#C3A3DF",
+    Shared_primary = "#2B645B"
+  )) +
   theme_bw(
     base_size = 12
   )
 
-ggsave(
+tcc_ggsave(
   gene_scatter_main_output,
   p_main,
-  width = 8,
-  height = 7,
-  dpi = 300
+  width = 10,
+  height = 8,
+  dpi = 600
 )
 
 
@@ -1428,16 +1436,21 @@ p_adjusted <- ggplot(
     y = "log2FC — ROSMAP ajustado",
     color = "DEG principal"
   ) +
+  scale_color_manual(values = c(
+    Neither = "#8A8A8A", GSE125583_only = "#532380",
+    ROSMAP_only = "#C3A3DF", ROSMAP_adjusted_only = "#C3A3DF",
+    Shared_primary = "#2B645B"
+  )) +
   theme_bw(
     base_size = 12
   )
 
-ggsave(
+tcc_ggsave(
   gene_scatter_adjusted_output,
   p_adjusted,
-  width = 8,
-  height = 7,
-  dpi = 300
+  width = 10,
+  height = 8,
+  dpi = 600
 )
 
 
@@ -2130,16 +2143,14 @@ make_gsea_scatter <- function(
       y = "NES — ROSMAP",
       color = "Significância"
     ) +
-    theme_bw(
-      base_size = 12
-    )
+    tcc_theme(base_size = 12)
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
-    width = 8,
-    height = 7,
-    dpi = 300
+    width = 10,
+    height = 8,
+    dpi = 600
   )
 }
 

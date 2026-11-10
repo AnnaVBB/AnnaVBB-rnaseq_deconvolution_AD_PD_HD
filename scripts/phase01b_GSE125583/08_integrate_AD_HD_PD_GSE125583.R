@@ -1,3 +1,11 @@
+# DEPENDENCIA: Executar SOMENTE apos phase01c_ROSMAP (scripts 00-07).
+# Nao integra o alvo phase01b_core do Snakemake.
+
+
+# PADRONIZACAO VISUAL FASE 01b (2026-11): paletas, eixos, PNG 600 dpi e PDF.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
 # ==============================================================================
 # 08_finalize_AD_HD_PD_integration_ROSMAP_validation.R
 # ==============================================================================
@@ -108,9 +116,9 @@ LFC_NOMINAL <- 1.00
 #   HD = azul
 #   PD = rosa
 # ------------------------------------------------------------------------------
-COLOR_AD <- "#7B2CBF"
-COLOR_HD <- "#2783A5"
-COLOR_PD <- "#ED4C78"
+COLOR_AD <- PLOT_PALETTES$disease[["AD"]]
+COLOR_HD <- PLOT_PALETTES$disease[["HD"]]
+COLOR_PD <- PLOT_PALETTES$disease[["PD"]]
 
 # Valor esperado da interseção tripla com base nas etapas anteriores.
 # NÃO é usado para filtrar; serve apenas como sanity check.
@@ -126,8 +134,7 @@ EXPECTED_COMMON_UNIVERSE <- 20576L
 # ------------------------------------------------------------------------------
 
 ad_input <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "deseq2",
   "GSE125583_deseq2_results.tsv"
 )
@@ -141,14 +148,12 @@ ad_input <- file.path(
 # ------------------------------------------------------------------------------
 
 hd_input <- file.path(
-  "results",
-  "deseq2",
+  "results", "phase01", "core", "deseq2",
   "HD_deseq2_results.tsv"
 )
 
 pd_input <- file.path(
-  "results",
-  "deseq2",
+  "results", "phase01", "core", "deseq2",
   "PD_deseq2_results.tsv"
 )
 
@@ -158,15 +163,13 @@ pd_input <- file.path(
 # ------------------------------------------------------------------------------
 
 rosmap_main_input <- file.path(
-  "results",
-  "candidate_ROSMAP",
+  "results", "phase01", "ROSMAP",
   "deseq2",
   "ROSMAP_deseq2_results.tsv"
 )
 
 rosmap_adjusted_input <- file.path(
-  "results",
-  "candidate_ROSMAP",
+  "results", "phase01", "ROSMAP",
   "deseq2",
   "ROSMAP_deseq2_results_adjusted.tsv"
 )
@@ -176,11 +179,7 @@ rosmap_adjusted_input <- file.path(
 # 3. CAMINHOS DE SAÍDA
 # ==============================================================================
 
-output_dir <- file.path(
-  "results",
-  "candidate_ROSMAP",
-  "final_integration_AD_HD_PD"
-)
+output_dir <- file.path("results", "phase01", "transdiagnostic_validation")
 
 tables_dir <- file.path(
   output_dir,
@@ -1083,7 +1082,7 @@ plot_threeway_venn <- function(
       )
     )
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
     width = 11,
@@ -1475,7 +1474,7 @@ plot_pairwise_effects <- function(
       legend.position = "right"
     )
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
     width = 8.6,
@@ -2776,7 +2775,7 @@ if (nrow(validation_genes) > 0) {
       )
     )
 
-  ggsave(
+  tcc_ggsave(
     validation_plot_main_output,
     p_val_main,
     width = 8,
@@ -2848,7 +2847,7 @@ if (nrow(validation_genes) > 0) {
       )
     )
 
-  ggsave(
+  tcc_ggsave(
     validation_plot_adjusted_output,
     p_val_adjusted,
     width = 8,

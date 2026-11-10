@@ -33,8 +33,8 @@
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/audit/00_audit_GSE125583.txt
-# results/candidate_GSE125583/audit/00_gene_universe_raw.tsv
+# results/phase01/GSE125583/audit/00_audit_GSE125583.txt
+# results/phase01/GSE125583/audit/00_gene_universe_raw.tsv
 # ==============================================================================
 
 required_packages <- c("data.table")
@@ -79,7 +79,7 @@ pd_counts_file <- file.path(
 )
 
 output_dir <- file.path(
-  "results", "candidate_GSE125583", "audit"
+  "results", "phase01", "GSE125583", "audit"
 )
 
 dir.create(

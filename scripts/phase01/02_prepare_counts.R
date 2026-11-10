@@ -16,9 +16,9 @@
 # O arredondamento de AD é realizado porque o arquivo original contém valores fracionários nas colunas identificadas como *_raw, enquanto o fluxo padrão do DESeq2 requer contagens inteiras não negativas.
 #
 # Saídas:
-#   results/counts/counts_AD.tsv
-#   results/counts/counts_HD.tsv
-#   results/counts/counts_PD.tsv
+#   results/phase01/core/counts/counts_AD.tsv
+#   results/phase01/core/counts/counts_HD.tsv
+#   results/phase01/core/counts/counts_PD.tsv
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -40,13 +40,13 @@ pd_file <- paste0(
 
 
 # Metadados preparados na etapa 01
-ad_metadata_file <- "results/metadata/metadata_AD.tsv"
-hd_metadata_file <- "results/metadata/metadata_HD.tsv"
-pd_metadata_file <- "results/metadata/metadata_PD.tsv"
+ad_metadata_file <- "results/phase01/core/metadata/metadata_AD.tsv"
+hd_metadata_file <- "results/phase01/core/metadata/metadata_HD.tsv"
+pd_metadata_file <- "results/phase01/core/metadata/metadata_PD.tsv"
 
 
 # Diretório de saída
-output_dir <- "results/counts"
+output_dir <- "results/phase01/core/counts"
 
 dir.create(
   output_dir,

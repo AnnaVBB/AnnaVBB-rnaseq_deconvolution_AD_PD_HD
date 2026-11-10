@@ -14,7 +14,7 @@
 # ---------
 # 1. Ler o metadata principal já validado:
 #
-#       results/candidate_ROSMAP/metadata/metadata_ROSMAP.tsv
+#       results/phase01/ROSMAP/metadata/metadata_ROSMAP.tsv
 #
 # 2. Selecionar da matriz original SOMENTE as 144 amostras da análise principal:
 #
@@ -127,14 +127,16 @@ counts_input <- file.path(
 
 metadata_input <- file.path(
   "results",
-  "candidate_ROSMAP",
+  "phase01",
+  "ROSMAP",
   "metadata",
   "metadata_ROSMAP.tsv"
 )
 
 candidate_dir <- file.path(
   "results",
-  "candidate_ROSMAP"
+  "phase01",
+  "ROSMAP"
 )
 
 counts_dir <- file.path(

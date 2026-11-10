@@ -19,16 +19,16 @@ suppressPackageStartupMessages({
   library(data.table)
 })
 
-ad_counts_file <- "results/counts/counts_AD.tsv"
-hd_counts_file <- "results/counts/counts_HD.tsv"
-pd_counts_file <- "results/counts/counts_PD.tsv"
+ad_counts_file <- "results/phase01/core/counts/counts_AD.tsv"
+hd_counts_file <- "results/phase01/core/counts/counts_HD.tsv"
+pd_counts_file <- "results/phase01/core/counts/counts_PD.tsv"
 
 annotation_file <- "data/raw/Human.GRCh38.p13.annot.tsv.gz"
 
 # Arquivo AD original é usado SOMENTE para recuperar GeneSymbol original.
 ad_original_file <- "data/raw/GSE53697/GSE53697_RNAseq_AD.txt.gz"
 
-output_dir <- "results/harmonization"
+output_dir <- "results/phase01/core/harmonization"
 
 dir.create(
   output_dir,

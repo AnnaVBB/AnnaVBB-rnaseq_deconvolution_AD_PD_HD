@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01 (2026-11): paletas, eixos e exportacao 300 dpi.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 05_deseq2.R
 #
@@ -37,19 +42,19 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/qc/counts_AD_DE_filtered.tsv
-# results/qc/counts_HD_DE_filtered.tsv
-# results/qc/counts_PD_DE_filtered.tsv
+# results/phase01/core/qc/counts_AD_DE_filtered.tsv
+# results/phase01/core/qc/counts_HD_DE_filtered.tsv
+# results/phase01/core/qc/counts_PD_DE_filtered.tsv
 #
-# results/metadata/metadata_AD.tsv
-# results/metadata/metadata_HD.tsv
-# results/metadata/metadata_PD.tsv
+# results/phase01/core/metadata/metadata_AD.tsv
+# results/phase01/core/metadata/metadata_HD.tsv
+# results/phase01/core/metadata/metadata_PD.tsv
 #
-# results/harmonization/gene_master.tsv
+# results/phase01/core/harmonization/gene_master.tsv
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/deseq2/
+# results/phase01/core/deseq2/
 #   AD_deseq2_results.tsv
 #   AD_DEGs.tsv
 #   HD_deseq2_results.tsv
@@ -58,15 +63,15 @@
 #   PD_DEGs.tsv
 #   deseq2_summary.tsv
 #
-# results/plots/AD/
+# results/phase01/core/figures/AD/
 #   MA_plot.png
 #   volcano_plot.png
 #   heatmap_top50_DEGs.png
 #
-# results/plots/HD/
+# results/phase01/core/figures/HD/
 #   ...
 #
-# results/plots/PD/
+# results/phase01/core/figures/PD/
 #   ...
 #
 # ==============================================================================
@@ -114,30 +119,15 @@ n_volcano_labels <- 10
 # Down    = azul
 # Not_DEG = cinza
 
-deg_colors <- c(
-  "Down" = "#2166AC",
-  "Not_DEG" = "#BDBDBD",
-  "Up" = "#B2182B"
-)
+deg_colors <- PLOT_PALETTES$deg
 
 
 # Cores dos grupos utilizadas na anotação do heatmap.
 # Control permanece igual nos três datasets.
 
-group_colors <- list(
-  AD = c(
-    "Control" = "#4D4D4D",
-    "AD" = "#D55E00"
-  ),
-  HD = c(
-    "Control" = "#4D4D4D",
-    "HD" = "#0072B2"
-  ),
-  PD = c(
-    "Control" = "#4D4D4D",
-    "PD" = "#009E73"
-  )
-)
+group_colors <- list(AD = tcc_group_colors("AD"),
+                     HD = tcc_group_colors("HD"),
+                     PD = tcc_group_colors("PD"))
 
 
 # ==============================================================================
@@ -145,25 +135,25 @@ group_colors <- list(
 # ==============================================================================
 
 counts_files <- c(
-  AD = "results/qc/counts_AD_DE_filtered.tsv",
-  HD = "results/qc/counts_HD_DE_filtered.tsv",
-  PD = "results/qc/counts_PD_DE_filtered.tsv"
+  AD = "results/phase01/core/qc/counts_AD_DE_filtered.tsv",
+  HD = "results/phase01/core/qc/counts_HD_DE_filtered.tsv",
+  PD = "results/phase01/core/qc/counts_PD_DE_filtered.tsv"
 )
 
 
 metadata_files <- c(
-  AD = "results/metadata/metadata_AD.tsv",
-  HD = "results/metadata/metadata_HD.tsv",
-  PD = "results/metadata/metadata_PD.tsv"
+  AD = "results/phase01/core/metadata/metadata_AD.tsv",
+  HD = "results/phase01/core/metadata/metadata_HD.tsv",
+  PD = "results/phase01/core/metadata/metadata_PD.tsv"
 )
 
 
-gene_master_file <- "results/harmonization/gene_master.tsv"
+gene_master_file <- "results/phase01/core/harmonization/gene_master.tsv"
 
 
-output_dir <- "results/deseq2"
+output_dir <- "results/phase01/core/deseq2"
 
-plots_dir <- "results/plots"
+plots_dir <- "results/phase01/core/figures"
 
 
 dir.create(
@@ -399,6 +389,14 @@ run_deseq2 <- function(
   )
   cat("============================================\n")
 
+
+  # Limpar somente o heatmap opcional anterior desta mesma coorte.
+  # Um heatmap antigo nao deve ser confundido com resultado novo sem DEGs.
+  stale_heatmap <- file.path(
+    plots_dir, dataset_name,
+    c("heatmap_top50_DEGs.png", "heatmap_top50_DEGs.pdf")
+  )
+  unlink(stale_heatmap[file.exists(stale_heatmap)])
 
   # ============================================================================
   # 7.1. Ler contagens
@@ -1188,12 +1186,12 @@ run_deseq2 <- function(
   )
 
 
-  ggsave(
+  tcc_ggsave(
     filename = ma_output,
     plot = ma_plot,
-    width = 8,
-    height = 6,
-    dpi = 300
+    width = 9.5,
+    height = 7,
+    dpi = 600
   )
 
 
@@ -1359,7 +1357,7 @@ run_deseq2 <- function(
         aes(
           label = plot_label
         ),
-        size = 3.2,
+        size = 3.6,
         box.padding = 0.45,
         point.padding = 0.25,
         min.segment.length = 0,
@@ -1377,12 +1375,12 @@ run_deseq2 <- function(
   )
 
 
-  ggsave(
+  tcc_ggsave(
     filename = volcano_output,
     plot = volcano_plot,
-    width = 8.5,
-    height = 6.5,
-    dpi = 300
+    width = 10,
+    height = 7.5,
+    dpi = 600
   )
 
 
@@ -1577,31 +1575,20 @@ run_deseq2 <- function(
       )
 
 
-      # Ajustar altura conforme o número de genes.
-
+      # Tipografia legivel para TCC: PDF vetorial e PNG de 600 dpi.
+      # O objeto pheatmap e calculado uma vez, sem modificar os dados,
+      # o Z-score ou os parametros de agrupamento.
       heatmap_height <- max(
-        7,
-        min(
-          14,
-          4 +
-            0.18 *
-              nrow(heatmap_z)
-        )
+        8,
+        min(14.5, 4.5 + 0.22 * nrow(heatmap_z))
       )
 
-
-      png(
-        filename = heatmap_output,
-        width = 2600,
-        height = round(
-          300 *
-            heatmap_height
-        ),
-        res = 300
+      heatmap_width <- max(
+        10.5,
+        min(13, 8.5 + 0.055 * ncol(heatmap_z))
       )
 
-
-      pheatmap(
+      heatmap_obj <- pheatmap(
         heatmap_z,
         annotation_col = annotation_col,
         annotation_colors = annotation_colors,
@@ -1609,25 +1596,26 @@ run_deseq2 <- function(
         cluster_cols = TRUE,
         show_rownames = TRUE,
         show_colnames = FALSE,
-        fontsize_row = if (
-          nrow(heatmap_z) > 35
-        ) {
-          6
-        } else {
-          8
-        },
+        fontsize = 11,
+        fontsize_row = if (nrow(heatmap_z) > 35) 9.5 else 11,
+        fontsize_col = 10,
         main = paste0(
           "Top ",
           nrow(heatmap_z),
           " DEGs - ",
           dataset_name
         ),
-        border_color = NA
+        border_color = NA,
+        silent = TRUE
       )
 
-
-      dev.off()
-
+      tcc_save_heatmap(
+        heatmap = heatmap_obj,
+        filename = heatmap_output,
+        width = heatmap_width,
+        height = heatmap_height,
+        dpi = 600
+      )
 
       cat(
         "Heatmap:",

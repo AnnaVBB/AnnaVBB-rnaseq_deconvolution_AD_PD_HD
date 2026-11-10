@@ -5,8 +5,8 @@
 # Enriquecimento funcional dos modelos principal e ajustado
 #
 # Entradas:
-#   results/candidate_ROSMAP/deseq2/ROSMAP_deseq2_results.tsv
-#   results/candidate_ROSMAP/deseq2/ROSMAP_deseq2_results_adjusted.tsv
+#   results/phase01/ROSMAP/deseq2/ROSMAP_deseq2_results.tsv
+#   results/phase01/ROSMAP/deseq2/ROSMAP_deseq2_results_adjusted.tsv
 #
 # Estratégia:
 #   1) ORA: GO Biological Process e KEGG
@@ -85,14 +85,16 @@ TOP_PLOT_TERMS <- 15L
 # 2. CAMINHOS
 # ==============================================================================
 
-candidate_dir <- file.path("results", "candidate_ROSMAP")
+source("scripts/visualization/00_plot_style.R")
+
+candidate_dir <- file.path("results", "phase01", "ROSMAP")
 deseq2_dir <- file.path(candidate_dir, "deseq2")
 
 enrichment_dir <- file.path(candidate_dir, "enrichment")
 ora_dir <- file.path(enrichment_dir, "ORA")
 gsea_dir <- file.path(enrichment_dir, "GSEA")
 comparison_dir <- file.path(enrichment_dir, "model_comparison")
-plot_dir <- file.path(enrichment_dir, "plots")
+plot_dir <- file.path(candidate_dir, "figures", "enrichment")
 
 for (d in c(enrichment_dir, ora_dir, gsea_dir, comparison_dir, plot_dir)) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
@@ -243,12 +245,12 @@ save_empty_plot <- function(title, subtitle, output_file) {
     ) +
     theme_void()
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
-    width = 8,
-    height = 5,
-    dpi = 300
+    width = 9,
+    height = 6.5,
+    dpi = 600
   )
 }
 
@@ -308,14 +310,14 @@ plot_ora <- function(dt, title, output_file) {
       size = "Genes",
       color = "-log10(FDR)"
     ) +
-    theme_bw(base_size = 11)
+    tcc_theme(base_size = 11)
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
-    width = 10,
-    height = 7,
-    dpi = 300
+    width = 12,
+    height = 8.5,
+    dpi = 600
   )
 }
 
@@ -359,6 +361,7 @@ plot_gsea <- function(dt, title, output_file) {
     )
   ) +
     geom_col() +
+    scale_fill_manual(values = tcc_group_colors("AD")) +
     geom_vline(xintercept = 0, linewidth = 0.4) +
     labs(
       title = title,
@@ -367,14 +370,14 @@ plot_gsea <- function(dt, title, output_file) {
       y = NULL,
       fill = "Direção"
     ) +
-    theme_bw(base_size = 11)
+    tcc_theme(base_size = 11)
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
-    width = 10,
-    height = 7,
-    dpi = 300
+    width = 12,
+    height = 8.5,
+    dpi = 600
   )
 }
 
@@ -1703,16 +1706,14 @@ if (nrow(gsea_comparison_terms) == 0) {
         color = "Significância",
         shape = "Base"
       ) +
-      theme_bw(
-        base_size = 12
-      )
+      tcc_theme(base_size = 12)
 
-    ggsave(
+    tcc_ggsave(
       gsea_stability_plot_output,
       p,
-      width = 8,
-      height = 7,
-      dpi = 300
+      width = 10,
+      height = 8,
+      dpi = 600
     )
   }
 }

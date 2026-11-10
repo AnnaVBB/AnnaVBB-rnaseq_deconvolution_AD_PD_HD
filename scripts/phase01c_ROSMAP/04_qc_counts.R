@@ -17,17 +17,17 @@
 #
 # Matriz harmonizada por NCBI GeneID:
 #
-#   results/candidate_ROSMAP/harmonization/
+#   results/phase01/ROSMAP/harmonization/
 #   counts_ROSMAP_GeneID_main.tsv.gz
 #
 # Metadata principal:
 #
-#   results/candidate_ROSMAP/metadata/
+#   results/phase01/ROSMAP/metadata/
 #   metadata_ROSMAP.tsv
 #
 # Anotação gênica:
 #
-#   results/candidate_ROSMAP/harmonization/
+#   results/phase01/ROSMAP/harmonization/
 #   gene_annotation_ROSMAP_GeneID.tsv
 #
 # Objetivos
@@ -86,7 +86,7 @@
 # Saídas principais
 # -----------------
 #
-#   results/candidate_ROSMAP/qc/
+#   results/phase01/ROSMAP/qc/
 #
 #     counts_ROSMAP_GeneID_filtered.tsv.gz
 #     gene_filter_audit_ROSMAP.tsv
@@ -203,9 +203,12 @@ PCA_NTOP <- 500L
 # 2. CAMINHOS
 # ==============================================================================
 
+source("scripts/visualization/00_plot_style.R")
+
 candidate_dir <- file.path(
   "results",
-  "candidate_ROSMAP"
+  "phase01",
+  "ROSMAP"
 )
 
 harmonization_dir <- file.path(
@@ -224,8 +227,7 @@ qc_dir <- file.path(
 )
 
 plot_dir <- file.path(
-  qc_dir,
-  "plots"
+  candidate_dir, "figures", "qc"
 )
 
 dir.create(
@@ -1739,25 +1741,24 @@ library_size_plot <- ggplot(
     alpha = 0.6,
     size = 1.8
   ) +
+  scale_fill_manual(values = tcc_group_colors("AD")) +
   labs(
     title = "ROSMAP — Library size por grupo",
     subtitle = "Raw counts harmonizados antes do filtro de baixa expressão",
     x = NULL,
     y = "Library size"
   ) +
-  theme_bw(
-    base_size = 13
-  ) +
+  tcc_theme(base_size = 13) +
   theme(
     legend.position = "none"
   )
 
-ggsave(
+tcc_ggsave(
   filename = library_size_plot_output,
   plot = library_size_plot,
-  width = 7,
-  height = 5,
-  dpi = 300
+  width = 9,
+  height = 6.5,
+  dpi = 600
 )
 
 
@@ -1783,25 +1784,24 @@ detected_genes_plot <- ggplot(
     alpha = 0.6,
     size = 1.8
   ) +
+  scale_fill_manual(values = tcc_group_colors("AD")) +
   labs(
     title = "ROSMAP — Genes detectados por grupo",
     subtitle = "Número de GeneIDs com count > 0 antes da filtragem",
     x = NULL,
     y = "GeneIDs detectados"
   ) +
-  theme_bw(
-    base_size = 13
-  ) +
+  tcc_theme(base_size = 13) +
   theme(
     legend.position = "none"
   )
 
-ggsave(
+tcc_ggsave(
   filename = detected_genes_plot_output,
   plot = detected_genes_plot,
-  width = 7,
-  height = 5,
-  dpi = 300
+  width = 9,
+  height = 6.5,
+  dpi = 600
 )
 
 
@@ -1850,22 +1850,30 @@ pca_group_plot <- ggplot(
     y = pc2_label,
     color = "Group"
   ) +
-  theme_bw(
-    base_size = 13
-  )
+  scale_color_manual(values = tcc_group_colors("AD")) +
+  tcc_theme(base_size = 13)
 
-ggsave(
+tcc_ggsave(
   filename = pca_group_plot_output,
   plot = pca_group_plot,
-  width = 7.5,
-  height = 6,
-  dpi = 300
+  width = 9,
+  height = 7,
+  dpi = 600
 )
 
 
 # ==============================================================================
 # 22. PLOT PCA — sequencingBatch
 # ==============================================================================
+
+
+# Cor por lote independente das cores das doencas.
+rosmap_batch_levels <- sort(unique(as.character(pca_scores$sequencingBatch)))
+rosmap_batch_levels <- rosmap_batch_levels[!is.na(rosmap_batch_levels)]
+rosmap_batch_colors <- stats::setNames(
+  grDevices::hcl.colors(length(rosmap_batch_levels), palette = "Dark 3"),
+  rosmap_batch_levels
+)
 
 pca_batch_plot <- ggplot(
   pca_scores,
@@ -1890,16 +1898,15 @@ pca_batch_plot <- ggplot(
     y = pc2_label,
     color = "sequencingBatch"
   ) +
-  theme_bw(
-    base_size = 13
-  )
+  scale_color_manual(values = rosmap_batch_colors) +
+  tcc_theme(base_size = 13)
 
-ggsave(
+tcc_ggsave(
   filename = pca_batch_plot_output,
   plot = pca_batch_plot,
-  width = 7.5,
-  height = 6,
-  dpi = 300
+  width = 9,
+  height = 7,
+  dpi = 600
 )
 
 

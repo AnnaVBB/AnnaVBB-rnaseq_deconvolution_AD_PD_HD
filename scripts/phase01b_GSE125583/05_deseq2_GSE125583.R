@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01b (2026-11): paletas, eixos, PNG 600 dpi e PDF.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 05_deseq2_GSE125583.R
 #
@@ -107,17 +112,17 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/qc/counts_GSE125583_DE_filtered.tsv
+# results/phase01/GSE125583/qc/counts_GSE125583_DE_filtered.tsv
 #
-# results/candidate_GSE125583/metadata/metadata_GSE125583.tsv
+# results/phase01/GSE125583/metadata/metadata_GSE125583.tsv
 #
-# results/candidate_GSE125583/harmonization/
+# results/phase01/GSE125583/harmonization/
 #   gene_master_GSE125583_HD_PD.tsv
 #
 #
 # SAÍDAS PRINCIPAIS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/deseq2/
+# results/phase01/GSE125583/deseq2/
 # ├── GSE125583_deseq2_results.tsv
 # ├── GSE125583_DEG_primary.tsv
 # ├── GSE125583_DEG_sensitivity.tsv
@@ -127,7 +132,7 @@
 # ├── deseq2_summary_GSE125583.tsv
 # └── 05_deseq2_GSE125583.txt
 #
-# results/candidate_GSE125583/plots/deseq2/
+# results/phase01/GSE125583/plots/deseq2/
 # ├── MA_GSE125583.png
 # ├── volcano_GSE125583.png
 # ├── heatmap_GSE125583_top50_primary.png      [se houver DEGs principais]
@@ -180,36 +185,30 @@ suppressPackageStartupMessages({
 # ==============================================================================
 
 counts_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "qc",
   "counts_GSE125583_DE_filtered.tsv"
 )
 
 metadata_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "metadata",
   "metadata_GSE125583.tsv"
 )
 
 gene_master_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "harmonization",
   "gene_master_GSE125583_HD_PD.tsv"
 )
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "deseq2"
 )
 
 plot_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
-  "plots",
+  "results", "phase01", "GSE125583", "figures",
   "deseq2"
 )
 
@@ -303,11 +302,7 @@ GROUP_LEVELS <- c(
   "AD"
 )
 
-PRIMARY_COLORS <- c(
-  "Down" = "#2166AC",
-  "Not_DEG" = "#BDBDBD",
-  "Up" = "#B2182B"
-)
+PRIMARY_COLORS <- PLOT_PALETTES$deg
 
 
 # ==============================================================================
@@ -1369,7 +1364,7 @@ p_ma <- ggplot(
   ) +
   plot_theme()
 
-ggsave(
+tcc_ggsave(
   filename = ma_plot_file,
   plot = p_ma,
   width = 8,
@@ -1586,7 +1581,7 @@ p_volcano <- ggplot(
 # 16.5 Salvar figura
 # ------------------------------------------------------------------------------
 
-ggsave(
+tcc_ggsave(
   filename = volcano_plot_file,
   plot = p_volcano,
   width = 9,
@@ -1784,12 +1779,9 @@ if (n_heatmap_genes > 1) {
   }
 
   # Mantemos as cores de grupo adotadas no projeto:
-  # Control = cinza; AD = laranja.
+  # Control = cinza; AD = roxo.
   annotation_colors <- list(
-    Group = c(
-      "Control" = "#7A7A7A",
-      "AD" = "#E67E22"
-    )
+    Group = tcc_group_colors("AD")
   )
 
 
@@ -1814,7 +1806,7 @@ if (n_heatmap_genes > 1) {
   # estreitas que em HD/PD (que têm bem menos amostras). Isso é uma diferença
   # real de tamanho amostral e não deve ser "corrigido" removendo indivíduos.
 
-  pheatmap::pheatmap(
+  heatmap_obj <- pheatmap::pheatmap(
     mat_heatmap,
 
     scale = "row",
@@ -1830,16 +1822,15 @@ if (n_heatmap_genes > 1) {
 
     border_color = NA,
 
-    fontsize = 10,
-    fontsize_row = 8,
+    fontsize = 11,
+    fontsize_row = 10,
 
     main = "Top 50 DEGs - AD",
+    silent = TRUE
 
-    filename = heatmap_plot_file,
-
-    width = 8,
-    height = 9
   )
+
+  tcc_save_heatmap(heatmap_obj, heatmap_plot_file, width = 11, height = 12, dpi = 600)
 
   heatmap_created <- file.exists(
     heatmap_plot_file
@@ -2180,11 +2171,13 @@ comparison_plot_data[
   )
 ]
 
+# Categoria de concordancia entre modelos: cores proprias,
+# sem reutilizar a paleta fixa dos tipos celulares.
 comparison_colors <- c(
-  "Neither" = "#BDBDBD",
-  "Main_only" = "#E69F00",
-  "Adjusted_only" = "#56B4E9",
-  "Both" = "#009E73"
+  "Neither" = "#B4B2AD",
+  "Main_only" = "#A56C1D",
+  "Adjusted_only" = "#426F8C",
+  "Both" = "#39836B"
 )
 
 p_model_comparison <- ggplot(
@@ -2233,7 +2226,7 @@ p_model_comparison <- ggplot(
   ) +
   plot_theme()
 
-ggsave(
+tcc_ggsave(
   filename = model_comparison_plot_file,
   plot = p_model_comparison,
   width = 8,

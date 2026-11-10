@@ -5,10 +5,10 @@
 # Expressão diferencial com DESeq2
 #
 # Entradas:
-#   results/candidate_ROSMAP/qc/counts_ROSMAP_GeneID_filtered.tsv.gz
-#   results/candidate_ROSMAP/metadata/metadata_ROSMAP.tsv
-#   results/candidate_ROSMAP/qc/gene_annotation_ROSMAP_filtered.tsv
-#   results/candidate_ROSMAP/qc/vst_ROSMAP_filtered.rds
+#   results/phase01/ROSMAP/qc/counts_ROSMAP_GeneID_filtered.tsv.gz
+#   results/phase01/ROSMAP/metadata/metadata_ROSMAP.tsv
+#   results/phase01/ROSMAP/qc/gene_annotation_ROSMAP_filtered.tsv
+#   results/phase01/ROSMAP/qc/vst_ROSMAP_filtered.rds
 #
 # Modelos:
 #   Principal: ~ group
@@ -89,11 +89,13 @@ VOLCANO_LABEL_N <- 12L
 # 2. CAMINHOS
 # ==============================================================================
 
-candidate_dir <- file.path("results", "candidate_ROSMAP")
+source("scripts/visualization/00_plot_style.R")
+
+candidate_dir <- file.path("results", "phase01", "ROSMAP")
 qc_dir <- file.path(candidate_dir, "qc")
 metadata_dir <- file.path(candidate_dir, "metadata")
 deseq2_dir <- file.path(candidate_dir, "deseq2")
-plot_dir <- file.path(deseq2_dir, "plots")
+plot_dir <- file.path(candidate_dir, "figures", "deseq2")
 
 dir.create(deseq2_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
@@ -1339,30 +1341,34 @@ saveRDS(dds_main, dds_main_output)
 saveRDS(dds_adjusted, dds_adjusted_output)
 
 
+
+# Exportar graficos base/Bioconductor em dois formatos sem alterar o modelo.
+tcc_save_base_pair_rosmap <- function(filename, width, height, draw_plot) {
+  dir.create(dirname(filename), recursive = TRUE, showWarnings = FALSE)
+  devices <- list(
+    function() tcc_png_device(filename, width=width, height=height,
+                              units="in", res=600, bg="white"),
+    function() tcc_open_pdf(tcc_pdf_sidecar(filename), width=width,
+                            height=height, bg="white")
+  )
+  for (open_device in devices) {
+    open_device()
+    tryCatch(draw_plot(), finally=grDevices::dev.off())
+  }
+  invisible(filename)
+}
+
 # ==============================================================================
 # 16. MA PLOT
 # ==============================================================================
 
-png(
-  ma_plot_output,
-  width = 1800,
-  height = 1500,
-  res = 220
+tcc_save_base_pair_rosmap(ma_plot_output, width=9, height=7,
+  draw_plot=function() {
+    plotMA(res_main, alpha=PRIMARY_ALPHA, ylim=c(-5, 5),
+           main="ROSMAP — MA plot | AD vs Control")
+    abline(h=c(-PRIMARY_LFC, PRIMARY_LFC), lty=2)
+  }
 )
-
-plotMA(
-  res_main,
-  alpha = PRIMARY_ALPHA,
-  ylim = c(-5, 5),
-  main = "ROSMAP — MA plot | AD vs Control"
-)
-
-abline(
-  h = c(-PRIMARY_LFC, PRIMARY_LFC),
-  lty = 2
-)
-
-dev.off()
 
 
 # ==============================================================================
@@ -1556,16 +1562,14 @@ make_volcano <- function(
       y = "-log10(p-value)",
       color = "Classificação"
     ) +
-    theme_bw(
-      base_size = 13
-    )
+    tcc_theme(base_size = 13)
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
-    width = 8.5,
-    height = 6.5,
-    dpi = 300
+    width = 10,
+    height = 7.5,
+    dpi = 600
   )
 
   invisible(
@@ -1626,14 +1630,14 @@ stability_plot <- ggplot(
     y = "log2FC — modelo ajustado",
     color = "Critério principal"
   ) +
-  theme_bw(base_size = 13)
+  tcc_theme(base_size = 13)
 
-ggsave(
+tcc_ggsave(
   stability_plot_output,
   stability_plot,
-  width = 7.5,
-  height = 6.5,
-  dpi = 300
+  width = 9,
+  height = 7,
+  dpi = 600
 )
 
 
@@ -1825,7 +1829,7 @@ make_primary_heatmap <- function(
     check.names = FALSE
   )
 
-  pheatmap::pheatmap(
+  heatmap_object <- pheatmap::pheatmap(
     mat,
     scale = "row",
     annotation_col = annotation_col,
@@ -1834,23 +1838,21 @@ make_primary_heatmap <- function(
     show_colnames = FALSE,
     show_rownames = TRUE,
     border_color = NA,
-    fontsize = 10,
-    fontsize_row = 9,
+    fontsize = 12,
+    fontsize_row = 11,
     main = paste0(
       "ROSMAP — DEGs principais | ",
       model_label
     ),
-    filename = output_file,
-    width = 10,
-    height = max(
-      5.5,
-      0.28 *
-        nrow(
-          mat
-        ) +
-        3
-    )
+    annotation_colors = list(Group = tcc_group_colors("AD")),
+    silent = TRUE
   )
+
+  # O mesmo objeto gtable e usado no PNG e PDF; nao recalcula agrupamento.
+  heatmap_height <- max(8, min(14, 4 + 0.32 * nrow(mat)))
+  tcc_save_heatmap(heatmap_object, filename = output_file,
+                   width = 12, height = heatmap_height, dpi = 600)
+
 
   invisible(
     selected_ids
@@ -1877,27 +1879,19 @@ heatmap_adjusted_ids <- make_primary_heatmap(
 # 20. DISPERSÕES
 # ==============================================================================
 
-png(
-  dispersion_main_output,
-  width = 1700,
-  height = 1400,
-  res = 220
+tcc_save_base_pair_rosmap(dispersion_main_output, width=9, height=7,
+  draw_plot=function() {
+    plotDispEsts(dds_main)
+    title(main="ROSMAP — Dispersões DESeq2 | modelo principal")
+  }
 )
 
-plotDispEsts(dds_main)
-title(main = "ROSMAP — Dispersões DESeq2 | modelo principal")
-dev.off()
-
-png(
-  dispersion_adjusted_output,
-  width = 1700,
-  height = 1400,
-  res = 220
+tcc_save_base_pair_rosmap(dispersion_adjusted_output, width=9, height=7,
+  draw_plot=function() {
+    plotDispEsts(dds_adjusted)
+    title(main="ROSMAP — Dispersões DESeq2 | modelo ajustado")
+  }
 )
-
-plotDispEsts(dds_adjusted)
-title(main = "ROSMAP — Dispersões DESeq2 | modelo ajustado")
-dev.off()
 
 
 # ==============================================================================

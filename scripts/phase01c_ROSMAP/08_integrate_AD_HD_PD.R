@@ -1,3 +1,9 @@
+
+
+# PADRONIZACAO VISUAL FASE 01 (2026-11): paletas, eixos e exportacao 300 dpi.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
 # ============================================================================== 
 # 08_integrate_AD_HD_PD.R | FASE 01c | VERSAO COMPARATIVA REVISAO 02 (2026-10-20)
 # ============================================================================== 
@@ -35,9 +41,9 @@ LFC_PRIMARY <- 0.58
 LFC_STRICT <- 1.00
 P_NOMINAL <- 0.05
 LFC_NOMINAL <- 1.00
-COLOR_AD <- "#7B2CBF"
-COLOR_HD <- "#2783A5"
-COLOR_PD <- "#ED4C78"
+COLOR_AD <- PLOT_PALETTES$disease[["AD"]]
+COLOR_HD <- PLOT_PALETTES$disease[["HD"]]
+COLOR_PD <- PLOT_PALETTES$disease[["PD"]]
 CANDIDATES <- c("ROSMAP", "GSE125583")
 CELL_TYPES <- c("Ex", "In", "Ast", "Oli", "Opc", "Mic", "End", "Per")
 METHODS <- c("MuSiC2", "dtangle", "Bisque")
@@ -891,7 +897,7 @@ plot_threeway_venn <- function(
       )
     )
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
     width = 11,
@@ -1283,7 +1289,7 @@ plot_pairwise_effects <- function(
       legend.position = "right"
     )
 
-  ggsave(
+  tcc_ggsave(
     output_file,
     p,
     width = 8.6,
@@ -1737,7 +1743,7 @@ run_candidate <- function(candidate, validation_id) {
            color = "Concordancia") +
       theme_bw(base_size = 12) +
       theme(plot.background = element_rect(fill = "white", color = NA))
-    ggsave(file.path(plot_dir, paste0(validation_id,
+    tcc_ggsave(file.path(plot_dir, paste0(validation_id,
                                      "_validation_transdiagnostic_AD_", model, ".png")),
            p, width = 8, height = 7, dpi = 300, bg = "white")
   }

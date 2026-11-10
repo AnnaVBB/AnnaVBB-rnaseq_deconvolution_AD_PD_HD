@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01 (2026-11): paletas, eixos e exportacao 300 dpi.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 04_qc_counts.R
 #
@@ -18,24 +23,24 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/counts/counts_AD.tsv
-# results/counts/counts_HD.tsv
-# results/counts/counts_PD.tsv
-# results/metadata/metadata_AD.tsv
-# results/metadata/metadata_HD.tsv
-# results/metadata/metadata_PD.tsv
-# results/harmonization/gene_master.tsv
+# results/phase01/core/counts/counts_AD.tsv
+# results/phase01/core/counts/counts_HD.tsv
+# results/phase01/core/counts/counts_PD.tsv
+# results/phase01/core/metadata/metadata_AD.tsv
+# results/phase01/core/metadata/metadata_HD.tsv
+# results/phase01/core/metadata/metadata_PD.tsv
+# results/phase01/core/harmonization/gene_master.tsv
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/qc/
+# results/phase01/core/qc/
 #   counts_AD_DE_filtered.tsv
 #   counts_HD_DE_filtered.tsv
 #   counts_PD_DE_filtered.tsv
 #   qc_gene_filter_summary.tsv
 #   qc_sample_summary.tsv
 #
-# results/plots/
+# results/phase01/core/figures/
 #   AD/PCA.png
 #   HD/PCA.png
 #   PD/PCA.png
@@ -71,24 +76,24 @@ sensitivity_counts <- c(
 
 # CAMINHOS
 counts_files <- c(
-  AD = "results/counts/counts_AD.tsv",
-  HD = "results/counts/counts_HD.tsv",
-  PD = "results/counts/counts_PD.tsv"
+  AD = "results/phase01/core/counts/counts_AD.tsv",
+  HD = "results/phase01/core/counts/counts_HD.tsv",
+  PD = "results/phase01/core/counts/counts_PD.tsv"
 )
 
 metadata_files <- c(
-  AD = "results/metadata/metadata_AD.tsv",
-  HD = "results/metadata/metadata_HD.tsv",
-  PD = "results/metadata/metadata_PD.tsv"
+  AD = "results/phase01/core/metadata/metadata_AD.tsv",
+  HD = "results/phase01/core/metadata/metadata_HD.tsv",
+  PD = "results/phase01/core/metadata/metadata_PD.tsv"
 )
 
-gene_master_file <- "results/harmonization/gene_master.tsv"
+gene_master_file <- "results/phase01/core/harmonization/gene_master.tsv"
 
 # Diretório para tabelas e matrizes de QC
-output_dir <- "results/qc"
+output_dir <- "results/phase01/core/qc"
 
 # Diretório geral para figuras.
-plots_dir <- "results/plots"
+plots_dir <- "results/phase01/core/figures"
 
 dir.create(
   output_dir,
@@ -655,22 +660,8 @@ run_qc <- function(
   pca_data$sample_id <- rownames(
     pca_data
   )
-    group_colors <- switch(
-    dataset_name,
-    AD = c(
-        "Control" = "#4D4D4D",
-        "AD" = "#723564"
-    ),
-    HD = c(
-        "Control" = "#4D4D4D",
-        "HD" = "#004aad"
-    ),
-    PD = c(
-        "Control" = "#4D4D4D",
-        "PD" = "#ad4931"
-    )
-    )
- 
+    group_colors <- tcc_group_colors(dataset_name)
+
     p <- ggplot(
     pca_data,
     aes(
@@ -712,12 +703,12 @@ run_qc <- function(
         "PCA.png"
     )
 
-    ggsave(
+    tcc_ggsave(
         filename = pca_output,
         plot = p,
-        width = 7,
-        height = 5,
-        dpi = 300
+        width = 9,
+        height = 6.5,
+        dpi = 600
     )
 
     cat(
@@ -1070,30 +1061,30 @@ cat("\n")
 cat("Matrizes geradas para DESeq2:\n")
 
 cat(
-  " - results/qc/counts_AD_DE_filtered.tsv\n"
+  " - results/phase01/core/qc/counts_AD_DE_filtered.tsv\n"
 )
 
 cat(
-  " - results/qc/counts_HD_DE_filtered.tsv\n"
+  " - results/phase01/core/qc/counts_HD_DE_filtered.tsv\n"
 )
 
 cat(
-  " - results/qc/counts_PD_DE_filtered.tsv\n"
+  " - results/phase01/core/qc/counts_PD_DE_filtered.tsv\n"
 )
 
 cat("\n")
 cat("Figuras geradas:\n")
 
 cat(
-  " - results/plots/AD/PCA.png\n"
+  " - results/phase01/core/figures/AD/PCA.png\n"
 )
 
 cat(
-  " - results/plots/HD/PCA.png\n"
+  " - results/phase01/core/figures/HD/PCA.png\n"
 )
 
 cat(
-  " - results/plots/PD/PCA.png\n"
+  " - results/phase01/core/figures/PD/PCA.png\n"
 )
 
 cat("\n")

@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01b (2026-11): paletas, eixos, PNG 600 dpi e PDF.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 06_pathway_enrichment_GSE125583.R
 #
@@ -44,11 +49,11 @@
 #
 # ENTRADA
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/deseq2/GSE125583_deseq2_results.tsv
+# results/phase01/GSE125583/deseq2/GSE125583_deseq2_results.tsv
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/enrichment/
+# results/phase01/GSE125583/enrichment/
 #   ora_GO_BP_all.tsv
 #   ora_GO_BP_up.tsv
 #   ora_GO_BP_down.tsv
@@ -60,7 +65,7 @@
 #   enrichment_summary_GSE125583.tsv
 #   06_pathway_enrichment_GSE125583.txt
 #
-# results/candidate_GSE125583/plots/enrichment/
+# results/phase01/GSE125583/plots/enrichment/
 #   ora_GO_BP_all.png
 #   ora_GO_BP_up.png
 #   ora_GO_BP_down.png
@@ -114,22 +119,18 @@ suppressPackageStartupMessages({
 # ==============================================================================
 
 deseq_results_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "deseq2",
   "GSE125583_deseq2_results.tsv"
 )
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "enrichment"
 )
 
 plot_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
-  "plots",
+  "results", "phase01", "GSE125583", "figures",
   "enrichment"
 )
 
@@ -498,13 +499,13 @@ plot_ora <- function(
       title = title,
       subtitle = subtitle,
       x = "Gene ratio",
-      y = NULL,
+      y = "Termos enriquecidos",
       size = "Genes",
       color = "-log10(FDR)"
     ) +
     enrichment_theme()
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
     width = 10,
@@ -637,21 +638,21 @@ plot_gsea <- function(
     ) +
     scale_color_manual(
       values = c(
-        "AD-up" = "#B2182B",
-        "AD-down" = "#2166AC"
+        "AD-up" = PLOT_PALETTES$deg[["Up"]],
+        "AD-down" = PLOT_PALETTES$deg[["Down"]]
       )
     ) +
     labs(
       title = title,
       subtitle = "BH-FDR < 0,05; ranking pela estatística de Wald",
       x = "Normalized Enrichment Score (NES)",
-      y = NULL,
+      y = "Termos enriquecidos",
       size = "-log10(FDR)",
       color = "Direção"
     ) +
     enrichment_theme()
 
-  ggsave(
+  tcc_ggsave(
     filename = output_file,
     plot = p,
     width = 11,

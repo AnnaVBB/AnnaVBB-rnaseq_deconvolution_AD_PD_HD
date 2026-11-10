@@ -1,0 +1,18 @@
+source_dir	suggested_dir	status	files	size_MiB	review_note
+results/01_core_original	results/_archive/legacy_phase01/01_core_original	LEGACY_REVIEW	75	25.92	Old core outputs; user reports incorrect. Do not use for final reporting.
+results/audit	results/phase01/core/audit	ACTIVE	2	1.35	Phase 01 core audit
+results/candidate_GSE125583	results/phase01/GSE125583	ACTIVE	113	107.09	Phase 01b alternative AD
+results/candidate_ROSMAP	results/phase01/ROSMAP	ACTIVE	204	255.63	Phase 01c ROSMAP validation
+results/counts	results/phase01/core/counts	ACTIVE	3	18.32	Phase 01 core count matrices and summaries
+results/deconvolution	results/phase02/deconvolution	ACTIVE	2171	1711.5	Phase 02 deconvolution outputs; later refine nested paths
+results/deseq2	results/phase01/core/differential_expression	ACTIVE	7	12.77	Phase 01 core differential expression
+results/enrichment	results/phase01/core/enrichment	ACTIVE	5	14.85	Phase 01 core enrichment
+results/harmonization	results/phase01/core/harmonization	ACTIVE	2	5.9	Phase 01 core gene harmonization
+results/integration	results/phase01/core/integration	ACTIVE	20	14.4	Phase 01 core gene integration
+results/metadata	results/phase01/core/metadata	ACTIVE	4	0.05	Phase 01 core metadata
+results/phase01c_comparacao_coortes_AD	results/phase01/AD_cohort_comparison	REVIEW	14	0.01	Cross-cohort AD comparisons
+results/plots	results/phase01/core/figures	ACTIVE_UNVERIFIED_FIGURES	28	8.19	Phase 01 core plots; regenerate and visually approve before publication
+results/qc	results/phase01/core/qc	ACTIVE	5	13.03	Phase 01 core quality control
+results/reference	results/phase02/reference	REVIEW	1	0.01	Determine whether artifacts are derived PFC reference results
+results/reports	results/reports	SHARED	5	8.09	Published reports and render artifacts
+results/visualization	results/visualization	SHARED	1	0.0	Figure inventories and diagnostics

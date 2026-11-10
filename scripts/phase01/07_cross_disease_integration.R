@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01 (2026-11): paletas, eixos e exportacao 300 dpi.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 07_cross_disease_integration.R
 #
@@ -49,19 +54,19 @@
 #
 # ENTRADAS
 # ------------------------------------------------------------------------------
-# results/deseq2/AD_deseq2_results.tsv
-# results/deseq2/HD_deseq2_results.tsv
-# results/deseq2/PD_deseq2_results.tsv
-# results/deseq2/deseq2_summary.tsv
+# results/phase01/core/deseq2/AD_deseq2_results.tsv
+# results/phase01/core/deseq2/HD_deseq2_results.tsv
+# results/phase01/core/deseq2/PD_deseq2_results.tsv
+# results/phase01/core/deseq2/deseq2_summary.tsv
 #
-# results/enrichment/GSEA_GO_BP.tsv
-# results/enrichment/GSEA_KEGG.tsv
-# results/enrichment/ORA_GO_BP.tsv
-# results/enrichment/ORA_KEGG.tsv
+# results/phase01/core/enrichment/GSEA_GO_BP.tsv
+# results/phase01/core/enrichment/GSEA_KEGG.tsv
+# results/phase01/core/enrichment/ORA_GO_BP.tsv
+# results/phase01/core/enrichment/ORA_KEGG.tsv
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/integration/
+# results/phase01/core/integration/
 #   gene_integration.tsv
 #   hd_pd_pairwise_integration.tsv
 #   primary_pattern_summary.tsv
@@ -76,7 +81,7 @@
 #   shared_ORA_HD_PD_KEGG.tsv
 #   integration_summary.tsv
 #
-# results/plots/integration/
+# results/phase01/core/figures/integration/
 #   primary_deg_patterns.png
 #   venn_common_primary_AD_HD_PD.png
 #   venn_common_sensitivity_AD_HD_PD.png
@@ -88,7 +93,7 @@
 # OBSERVAÇÃO SOBRE CACHE
 # ------------------------------------------------------------------------------
 # Este script remove explicitamente os PNGs que ele próprio vai recriar antes
-# de chamar ggsave(). O relatório HTML deve ser renderizado com cache = FALSE.
+# de chamar tcc_ggsave(). O relatório HTML deve ser renderizado com cache = FALSE.
 # ==============================================================================
 
 
@@ -148,28 +153,19 @@ datasets <- c(
 # 3. CORES
 # ==============================================================================
 
-disease_colors <- c(
-  "AD" = "#7B2CBF",
-  "HD" = "#277DA1",
-  "PD" = "#E75480"
-)
+disease_colors <- PLOT_PALETTES$disease
 
 pattern_colors <- c(
-  "AD only" = "#7B2CBF",
-  "HD only" = "#277DA1",
-  "PD only" = "#E75480",
-  "AD+HD" = "#D10404",
-  "AD+PD" = "#F8A304",
-  "HD+PD" = "#18C900",
-  "AD+HD+PD" = "#00BFC4"
-)
+  "AD only" = PLOT_PALETTES$disease[["AD"]],
+  "HD only" = PLOT_PALETTES$disease[["HD"]],
+  "PD only" = PLOT_PALETTES$disease[["PD"]],
+  "AD+HD" = "#B17A2C", "AD+PD" = "#B65D65",
+  "HD+PD" = "#2A887B", "AD+HD+PD" = "#4F668A")
 
-scatter_colors <- c(
-  "Not_DEG" = "#CFCFCF",
-  "HD_only" = "#277DA1",
-  "PD_only" = "#E75480",
-  "HD+PD" = "#DF9203"
-)
+scatter_colors <- c("Not_DEG" = "#CFCFCF",
+                     "HD_only" = PLOT_PALETTES$disease[["HD"]],
+                     "PD_only" = PLOT_PALETTES$disease[["PD"]],
+                     "HD+PD" = "#B17A2C")
 
 scatter_alpha <- c(
   "Not_DEG" = 0.28,
@@ -185,7 +181,7 @@ scatter_alpha <- c(
 
 deseq_files <- setNames(
   file.path(
-    "results/deseq2",
+    "results/phase01/core/deseq2",
     paste0(
       datasets,
       "_deseq2_results.tsv"
@@ -195,22 +191,22 @@ deseq_files <- setNames(
 )
 
 deseq_summary_file <- file.path(
-  "results/deseq2",
+  "results/phase01/core/deseq2",
   "deseq2_summary.tsv"
 )
 
 gsea_files <- c(
-  "GO_BP" = "results/enrichment/GSEA_GO_BP.tsv",
-  "KEGG" = "results/enrichment/GSEA_KEGG.tsv"
+  "GO_BP" = "results/phase01/core/enrichment/GSEA_GO_BP.tsv",
+  "KEGG" = "results/phase01/core/enrichment/GSEA_KEGG.tsv"
 )
 
 ora_files <- c(
-  "GO_BP" = "results/enrichment/ORA_GO_BP.tsv",
-  "KEGG" = "results/enrichment/ORA_KEGG.tsv"
+  "GO_BP" = "results/phase01/core/enrichment/ORA_GO_BP.tsv",
+  "KEGG" = "results/phase01/core/enrichment/ORA_KEGG.tsv"
 )
 
-output_dir <- "results/integration"
-plot_dir <- "results/plots/integration"
+output_dir <- "results/phase01/core/integration"
+plot_dir <- "results/phase01/core/figures/integration"
 
 dir.create(
   output_dir,
@@ -2442,9 +2438,11 @@ plot_files <- c(
   "shared_GSEA_KEGG.png"
 )
 
+# Os PDFs antigos correspondentes precisam ser limpos junto com os PNGs,
+# para que graficos opcionais (GSEA) nao deixem figuras desatualizadas.
 plot_paths <- file.path(
   plot_dir,
-  plot_files
+  c(plot_files, sub("[.]png$", ".pdf", plot_files))
 )
 
 existing_plots <- plot_paths[
@@ -2515,7 +2513,7 @@ p_primary <- ggplot(
       ),
       " genes"
     ),
-    x = NULL,
+    x = "Classificação de interseção",
     y = "Número de genes"
   ) +
 
@@ -2536,7 +2534,7 @@ p_primary <- ggplot(
     )
   )
 
-ggsave(
+tcc_ggsave(
   file.path(
     plot_dir,
     "primary_deg_patterns.png"
@@ -2544,7 +2542,7 @@ ggsave(
   p_primary,
   width = 9,
   height = 6,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2568,7 +2566,7 @@ p_venn_common_primary <- create_venn_plot(
   )
 )
 
-ggsave(
+tcc_ggsave(
   file.path(
     plot_dir,
     "venn_common_primary_AD_HD_PD.png"
@@ -2576,7 +2574,7 @@ ggsave(
   p_venn_common_primary,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2600,7 +2598,7 @@ p_venn_common_sensitivity <- create_venn_plot(
   )
 )
 
-ggsave(
+tcc_ggsave(
   file.path(
     plot_dir,
     "venn_common_sensitivity_AD_HD_PD.png"
@@ -2608,7 +2606,7 @@ ggsave(
   p_venn_common_sensitivity,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2643,7 +2641,7 @@ p_venn_article_like <- create_venn_plot(
   )
 )
 
-ggsave(
+tcc_ggsave(
   file.path(
     plot_dir,
     "venn_article_like_nominal_AD_HD_PD.png"
@@ -2651,7 +2649,7 @@ ggsave(
   p_venn_article_like,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2765,7 +2763,7 @@ p_hd_pd <- ggplot(
     )
   )
 
-ggsave(
+tcc_ggsave(
   file.path(
     plot_dir,
     "log2FC_HD_vs_PD_pairwise.png"
@@ -2773,7 +2771,7 @@ ggsave(
   p_hd_pd,
   width = 8.5,
   height = 6.8,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2826,7 +2824,11 @@ plot_shared_gsea <- function(
 
   ranking[
     ,
-    plot_label := Description
+    plot_label := vapply(
+      Description,
+      function(label) paste(strwrap(label, width = 56), collapse = "\n"),
+      character(1)
+    )
   ]
 
   duplicated_labels <- (
@@ -2842,7 +2844,7 @@ plot_shared_gsea <- function(
   ranking[
     duplicated_labels,
     plot_label := paste0(
-      Description,
+      plot_label,
       " [",
       ID,
       "]"
@@ -2914,8 +2916,8 @@ plot_shared_gsea <- function(
         alpha,
         ") em pelo menos duas doenças"
       ),
-      x = NULL,
-      y = NULL,
+      x = "Doença",
+      y = "Termos enriquecidos",
       fill = "NES"
     ) +
 
@@ -2929,11 +2931,11 @@ plot_shared_gsea <- function(
       ),
 
       axis.text.y = element_text(
-        size = 8
+        size = 10
       )
     )
 
-  ggsave(
+  tcc_ggsave(
     file.path(
       plot_dir,
       paste0(
@@ -2943,14 +2945,14 @@ plot_shared_gsea <- function(
       )
     ),
     p,
-    width = 9,
+    width = 12.5,
     height = max(
-      6,
-      0.32 *
+      7.5,
+      0.52 *
         nrow(ranking) +
-        2
+        2.5
     ),
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 

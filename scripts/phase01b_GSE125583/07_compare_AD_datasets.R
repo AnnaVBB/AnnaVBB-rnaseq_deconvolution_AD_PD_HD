@@ -1,5 +1,10 @@
 #!/usr/bin/env Rscript
 
+# PADRONIZACAO VISUAL FASE 01b (2026-11): paletas, eixos, PNG 600 dpi e PDF.
+# Executar a partir da raiz do repositorio; nao altera os calculos estatisticos.
+source(file.path('scripts', 'visualization', '00_plot_style.R'))
+
+
 # ==============================================================================
 # 07_compare_AD_datasets.R
 #
@@ -74,28 +79,28 @@
 #
 # ENTRADAS — ANÁLISE ORIGINAL
 # ------------------------------------------------------------------------------
-# results/counts/counts_AD.tsv
-# results/qc/counts_AD_DE_filtered.tsv
-# results/metadata/metadata_AD.tsv
-# results/deseq2/AD_deseq2_results.tsv
+# results/phase01/core/counts/counts_AD.tsv
+# results/phase01/core/qc/counts_AD_DE_filtered.tsv
+# results/phase01/core/metadata/metadata_AD.tsv
+# results/phase01/core/deseq2/AD_deseq2_results.tsv
 #
-# results/qc/counts_HD_DE_filtered.tsv
-# results/qc/counts_PD_DE_filtered.tsv
-# results/deseq2/HD_deseq2_results.tsv
-# results/deseq2/PD_deseq2_results.tsv
+# results/phase01/core/qc/counts_HD_DE_filtered.tsv
+# results/phase01/core/qc/counts_PD_DE_filtered.tsv
+# results/phase01/core/deseq2/HD_deseq2_results.tsv
+# results/phase01/core/deseq2/PD_deseq2_results.tsv
 #
 #
 # ENTRADAS — GSE125583
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/counts/counts_GSE125583.tsv
-# results/candidate_GSE125583/qc/counts_GSE125583_DE_filtered.tsv
-# results/candidate_GSE125583/metadata/metadata_GSE125583.tsv
-# results/candidate_GSE125583/deseq2/GSE125583_deseq2_results.tsv
+# results/phase01/GSE125583/counts/counts_GSE125583.tsv
+# results/phase01/GSE125583/qc/counts_GSE125583_DE_filtered.tsv
+# results/phase01/GSE125583/metadata/metadata_GSE125583.tsv
+# results/phase01/GSE125583/deseq2/GSE125583_deseq2_results.tsv
 #
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/comparison_AD/
+# results/phase01/GSE125583/comparison_AD/
 # ├── AD_dataset_characteristics.tsv
 # ├── AD_DEG_comparison.tsv
 # ├── AD_testable_universe_comparison.tsv
@@ -104,7 +109,7 @@
 # ├── candidate_AD_HD_PD_testable_universe.tsv
 # └── 07_compare_AD_datasets.txt
 #
-# results/candidate_GSE125583/plots/comparison_AD/
+# results/phase01/GSE125583/plots/comparison_AD/
 # ├── AD_dataset_sample_size.png
 # ├── AD_dataset_testable_genes.png
 # ├── AD_dataset_DEG_counts.png
@@ -156,26 +161,22 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------------------------
 
 old_raw_counts_file <- file.path(
-  "results",
-  "counts",
+  "results", "phase01", "core", "counts",
   "counts_AD.tsv"
 )
 
 old_filtered_counts_file <- file.path(
-  "results",
-  "qc",
+  "results", "phase01", "core", "qc",
   "counts_AD_DE_filtered.tsv"
 )
 
 old_metadata_file <- file.path(
-  "results",
-  "metadata",
+  "results", "phase01", "core", "metadata",
   "metadata_AD.tsv"
 )
 
 old_deseq_file <- file.path(
-  "results",
-  "deseq2",
+  "results", "phase01", "core", "deseq2",
   "AD_deseq2_results.tsv"
 )
 
@@ -185,29 +186,25 @@ old_deseq_file <- file.path(
 # ------------------------------------------------------------------------------
 
 new_raw_counts_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "counts",
   "counts_GSE125583.tsv"
 )
 
 new_filtered_counts_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "qc",
   "counts_GSE125583_DE_filtered.tsv"
 )
 
 new_metadata_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "metadata",
   "metadata_GSE125583.tsv"
 )
 
 new_deseq_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "deseq2",
   "GSE125583_deseq2_results.tsv"
 )
@@ -218,14 +215,12 @@ new_deseq_file <- file.path(
 # ------------------------------------------------------------------------------
 
 hd_filtered_counts_file <- file.path(
-  "results",
-  "qc",
+  "results", "phase01", "core", "qc",
   "counts_HD_DE_filtered.tsv"
 )
 
 pd_filtered_counts_file <- file.path(
-  "results",
-  "qc",
+  "results", "phase01", "core", "qc",
   "counts_PD_DE_filtered.tsv"
 )
 
@@ -235,15 +230,12 @@ pd_filtered_counts_file <- file.path(
 # ------------------------------------------------------------------------------
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "comparison_AD"
 )
 
 plot_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
-  "plots",
+  "results", "phase01", "GSE125583", "figures",
   "comparison_AD"
 )
 
@@ -310,20 +302,16 @@ TISSUE_OLD <- "dorsolateral prefrontal cortex"
 TISSUE_NEW <- "fusiform gyrus"
 
 # Paleta consistente para os dois datasets de AD em todos os gráficos.
-DATASET_COLORS <- c(
-  "GSE53697" = "#00A6A6",
-  "GSE125583" = "#E67E22"
-)
+DATASET_COLORS <- PLOT_PALETTES$AD_cohort[c("GSE53697", "GSE125583")]
 
 # Paleta para o scatter de concordância dos efeitos.
 # O critério usado aqui é o nominal comparativo (article-like):
 # p < 0,05 e |log2FC| > 1.
 EFFECT_CLASS_COLORS <- c(
-  "Nenhum" = "grey80",
-  "GSE53697" = "#00A6A6",
-  "GSE125583" = "#E67E22",
-  "Ambos" = "#8E44AD"
-)
+  "Nenhum" = "#B7B7B7",
+  "GSE53697" = PLOT_PALETTES$AD_cohort[["GSE53697"]],
+  "GSE125583" = PLOT_PALETTES$AD_cohort[["GSE125583"]],
+  "Ambos" = "#486F6F")
 
 
 # ==============================================================================
@@ -1444,34 +1432,34 @@ p_samples <- ggplot(
   )
 ) +
   geom_col(
-    position = "stack",
+    position = position_dodge(width = 0.75),
     width = 0.65
   ) +
   geom_text(
-    aes(
-      label = n
-    ),
-    position = position_stack(
-      vjust = 0.5
-    ),
+    aes(label = n),
+    position = position_dodge(width = 0.75),
+    vjust = -0.35,
     size = 4
   ) +
   scale_fill_manual(
     values = c(
-      "Control" = "#7A7A7A",
-      "AD" = "#E67E22"
+      "Control" = tcc_group_colors("AD")[["Control"]],
+      "AD" = tcc_group_colors("AD")[["AD"]]
     )
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.08))
   ) +
   labs(
     title = "Tamanho amostral dos datasets de AD",
     subtitle = "GSE53697 original vs GSE125583 candidato",
-    x = NULL,
+    x = "Coorte de Alzheimer",
     y = "Número de amostras",
     fill = "Grupo"
   ) +
   comparison_theme()
 
-ggsave(
+tcc_ggsave(
   filename = file.path(
     plot_dir,
     "AD_dataset_sample_size.png"
@@ -1534,12 +1522,12 @@ p_testable <- ggplot(
   labs(
     title = "Universo testável dos datasets de AD",
     subtitle = "Genes retidos após o pré-filtro para expressão diferencial",
-    x = NULL,
+    x = "Coorte de Alzheimer",
     y = "Genes testáveis"
   ) +
   comparison_theme()
 
-ggsave(
+tcc_ggsave(
   filename = file.path(
     plot_dir,
     "AD_dataset_testable_genes.png"
@@ -1639,13 +1627,13 @@ p_deg <- ggplot(
   labs(
     title = "Expressão diferencial nos dois datasets de AD",
     subtitle = "Mesmos thresholds reaplicados aos dois resultados DESeq2",
-    x = NULL,
+    x = "Critério de expressão diferencial",
     y = "Número de genes",
     fill = "Dataset"
   ) +
   comparison_theme()
 
-ggsave(
+tcc_ggsave(
   filename = file.path(
     plot_dir,
     "AD_dataset_DEG_counts.png"
@@ -1772,7 +1760,7 @@ p_effect <- ggplot(
   ) +
   comparison_theme()
 
-ggsave(
+tcc_ggsave(
   filename = file.path(
     plot_dir,
     "AD_old_vs_new_log2FC.png"

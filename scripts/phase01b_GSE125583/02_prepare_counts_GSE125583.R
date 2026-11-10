@@ -74,14 +74,14 @@
 # ------------------------------------------------------------------------------
 # data/raw/GSE125583/GSE125583_raw_counts_GRCh38.p13_NCBI.tsv.gz
 #
-# results/candidate_GSE125583/metadata/metadata_GSE125583.tsv
+# results/phase01/GSE125583/metadata/metadata_GSE125583.tsv
 #
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/counts/counts_GSE125583.tsv
+# results/phase01/GSE125583/counts/counts_GSE125583.tsv
 #
-# results/candidate_GSE125583/counts/02_prepare_counts_GSE125583.txt
+# results/phase01/GSE125583/counts/02_prepare_counts_GSE125583.txt
 # ==============================================================================
 
 
@@ -129,15 +129,13 @@ raw_counts_file <- file.path(
 )
 
 metadata_file <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "metadata",
   "metadata_GSE125583.tsv"
 )
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "counts"
 )
 

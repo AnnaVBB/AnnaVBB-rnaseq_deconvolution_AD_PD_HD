@@ -18,10 +18,10 @@
 # Obs: Nenhuma amostra é removida, nenhuma matriz de contagens é modificada, nenhuma covariável é incluída em modelo estatístico nesta etapa e valores ausentes no GEO permanecem como NA.
 #
 # Saídas:
-#   results/metadata/metadata_AD.tsv
-#   results/metadata/metadata_HD.tsv
-#   results/metadata/metadata_PD.tsv
-#   results/metadata/metadata_all.tsv
+#   results/phase01/core/metadata/metadata_AD.tsv
+#   results/phase01/core/metadata/metadata_HD.tsv
+#   results/phase01/core/metadata/metadata_PD.tsv
+#   results/phase01/core/metadata/metadata_all.tsv
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -42,7 +42,7 @@ ad_soft <- "data/raw/GSE53697/GSE53697_family.soft.gz"
 hd_soft <- "data/raw/GSE64810/GSE64810_family.soft.gz"
 pd_soft <- "data/raw/GSE68719/GSE68719_family.soft.gz"
 
-output_dir <- "results/metadata"
+output_dir <- "results/phase01/core/metadata"
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 

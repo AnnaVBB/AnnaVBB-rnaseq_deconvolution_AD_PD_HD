@@ -24,13 +24,13 @@
 # O universo retido para expressão diferencial será definido na etapa 04.
 #
 # Entradas:
-#   results/candidate_GSE125583/counts/counts_GSE125583.tsv
+#   results/phase01/GSE125583/counts/counts_GSE125583.tsv
 #   data/raw/GSE64810/GSE64810_raw_counts_GRCh38.p13_NCBI.tsv.gz
 #   data/raw/GSE68719/GSE68719_raw_counts_GRCh38.p13_NCBI.tsv.gz
 #   data/raw/Human.GRCh38.p13.annot.tsv.gz
 #
 # Saídas:
-#   results/candidate_GSE125583/harmonization/
+#   results/phase01/GSE125583/harmonization/
 #     gene_master_GSE125583_HD_PD.tsv
 #     gene_presence_audit_GSE125583_HD_PD.tsv
 #     gene_annotation_missingness.tsv
@@ -65,7 +65,7 @@ suppressPackageStartupMessages({
 # ==============================================================================
 
 ad_counts_file <- file.path(
-  "results", "candidate_GSE125583", "counts", "counts_GSE125583.tsv"
+  "results", "phase01", "GSE125583", "counts", "counts_GSE125583.tsv"
 )
 
 hd_counts_file <- file.path(
@@ -83,7 +83,7 @@ annotation_file <- file.path(
 )
 
 output_dir <- file.path(
-  "results", "candidate_GSE125583", "harmonization"
+  "results", "phase01", "GSE125583", "harmonization"
 )
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)

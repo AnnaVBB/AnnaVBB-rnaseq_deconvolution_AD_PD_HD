@@ -18,8 +18,8 @@
 # 6. Produzir uma tabela por GeneID para uso posterior na harmonizacao.
 #
 # Outputs:
-#   results/audit/00_audit_raw_data.txt
-#   results/audit/00_gene_universe_audit.tsv
+#   results/phase01/core/audit/00_audit_raw_data.txt
+#   results/phase01/core/audit/00_gene_universe_audit.tsv
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -40,7 +40,7 @@ file_pd <- paste0(
 
 file_annotation <- "data/raw/Human.GRCh38.p13.annot.tsv.gz"
 
-output_dir <- "results/audit"
+output_dir <- "results/phase01/core/audit"
 
 output_report <- file.path(
   output_dir,

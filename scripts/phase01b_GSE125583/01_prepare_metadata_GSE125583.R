@@ -75,8 +75,8 @@
 #
 # SAÍDAS
 # ------------------------------------------------------------------------------
-# results/candidate_GSE125583/metadata/metadata_GSE125583.tsv
-# results/candidate_GSE125583/metadata/01_prepare_metadata_GSE125583.txt
+# results/phase01/GSE125583/metadata/metadata_GSE125583.tsv
+# results/phase01/GSE125583/metadata/01_prepare_metadata_GSE125583.txt
 # ==============================================================================
 
 
@@ -131,8 +131,7 @@ counts_file <- file.path(
 )
 
 output_dir <- file.path(
-  "results",
-  "candidate_GSE125583",
+  "results", "phase01", "GSE125583",
   "metadata"
 )
 
