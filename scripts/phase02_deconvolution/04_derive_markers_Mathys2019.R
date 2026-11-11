@@ -241,7 +241,7 @@ markers_dir <- file.path(
 
 result_dir <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "marker_derivation"
 )
@@ -280,7 +280,7 @@ gene_metadata_file <- file.path(
 
 step03_status_file <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "reference_build",
   "03_reference_build_status.tsv"

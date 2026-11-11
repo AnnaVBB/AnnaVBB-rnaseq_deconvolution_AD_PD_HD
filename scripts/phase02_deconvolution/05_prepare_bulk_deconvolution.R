@@ -15,10 +15,10 @@
 # Datasets:
 #
 #   AD principal:
-#     ROSMAP — DLPFC
+#     GSE125583 — fusiform gyrus
 #
 #   AD validação independente:
-#     GSE125583 — fusiform gyrus
+#     ROSMAP — DLPFC
 #
 #   HD:
 #     GSE64810
@@ -80,7 +80,10 @@
 #
 #       B. top100 marker intersection
 #
-#       C. top300 marker intersection   <- PRINCIPAL
+#       C. top300 marker intersection   <- painel de referencia padrao
+#
+#    OBS: o dtangle principal (08e) utiliza top100 ratio, e nao top300.
+#    Este script prepara os tres paineis; NAO define o metodo principal.
 #
 #       D. top500 marker intersection
 #
@@ -106,7 +109,7 @@
 #
 #   - 17.394 GeneIDs expressos nos 24 no-pathology;
 #   - 8 tipos celulares;
-#   - top300 principal derivado por marker_score;
+#   - top300 do painel de referencia derivado por marker_score;
 #   - top100/top500 para sensibilidade.
 #
 #
@@ -232,7 +235,7 @@ EXPECTED_MARKERS_PER_TYPE <- c(
   top500 = 500L
 )
 
-PRIMARY_MARKER_SET <- "top300"
+QC_MARKER_SET <- "top300"
 
 COUNT_TOLERANCE <- 1e-8
 
@@ -240,11 +243,13 @@ COUNT_TOLERANCE <- 1e-8
 # Serve somente como QC.
 MARKER_COVERAGE_WARN_THRESHOLD <- 0.80
 
-# ROSMAP principal validado anteriormente.
-EXPECTED_ROSMAP_MAIN_SAMPLES <- 144L
+# ROSMAP de validacao: fenotipo AD vs controle.
+EXPECTED_ROSMAP_VALIDATION_SAMPLES <- 144L
 
-# GSE125583 completo validado anteriormente.
-EXPECTED_GSE125583_SAMPLES <- 289L
+# GSE125583: conjunto completo processado (289) vs subconjunto
+# usado em modelos ajustados (288, devido a metadados/covariaveis).
+# Nao excluimos automaticamente a amostra adicional nesta preparacao.
+EXPECTED_GSE125583_SAMPLES_ALLOWED <- c(288L, 289L)
 
 
 # ==============================================================================
@@ -267,17 +272,36 @@ markers_dir <- file.path(
   "markers"
 )
 
-bulk_output_root <- file.path(
-  "data",
-  "processed",
-  "deconvolution"
+# Escrever em staging por padrao: NAO sobrescrever objetos cientificos
+# previamente utilizados nos modelos 06–14. Apos validar os outputs,
+# a promocao para data/processed/deconvolution sera decidida separadamente.
+bulk_output_root <- Sys.getenv(
+  "TCC_PHASE02_BULK_OUTPUT_ROOT",
+  unset = file.path("data", "processed", "deconvolution_phase02_review")
 )
+if (!nzchar(bulk_output_root)) {
+  stop("TCC_PHASE02_BULK_OUTPUT_ROOT nao pode ser vazio.")
+}
 
-result_dir <- file.path(
-  "results",
-  "deconvolution",
-  "bulk_preparation"
+# Output QC can be directed to a separate review directory without
+# touching the already validated 05_status.tsv and analyses 06-14.
+result_dir <- Sys.getenv(
+  "TCC_PHASE02_BULK_RESULT_ROOT",
+  unset = file.path("results", "phase02", "bulk_preparation")
 )
+if (!nzchar(result_dir)) stop("TCC_PHASE02_BULK_RESULT_ROOT vazio.")
+
+
+# Nao sobrescrever arquivos em um diretório de staging existente;
+# ao repetir este bloco, crie um staging novo ou arquive o anterior.
+if (dir.exists(bulk_output_root) &&
+    length(list.files(bulk_output_root, all.files = FALSE)) > 0L) {
+  stop(
+    "Diretorio de saida ja contem arquivos: ", bulk_output_root,
+    ". Para preservar resultados existentes, use um novo ",
+    "TCC_PHASE02_BULK_OUTPUT_ROOT ou arquive a pasta anterior."
+  )
+}
 
 dir.create(
   bulk_output_root,
@@ -333,7 +357,7 @@ signature_files <- list(
 
 step04_status_file <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "marker_derivation",
   "04_marker_derivation_status.tsv"
@@ -345,204 +369,44 @@ step04_status_file <- file.path(
 # ------------------------------------------------------------------------------
 
 metadata_candidates <- list(
-
   ROSMAP = c(
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "qc",
-      "ROSMAP_metadata_main.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "qc",
-      "metadata_ROSMAP_main.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "metadata",
-      "ROSMAP_metadata_main.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "metadata",
-      "ROSMAP_metadata.tsv"
-    ),
-    file.path(
-      "metadata",
-      "ROSMAP_metadata.tsv"
-    ),
-    file.path(
-      "metadata",
-      "ROSMAP_metadata.csv"
-    )
+    file.path("results", "phase01", "ROSMAP", "metadata", "metadata_ROSMAP.tsv")
   ),
-
   GSE125583 = c(
-    file.path(
-      "metadata",
-      "GSE125583_metadata.csv"
-    ),
-    file.path(
-      "results",
-      "candidate_GSE125583",
-      "metadata",
-      "GSE125583_metadata.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_GSE125583",
-      "metadata",
-      "GSE125583_metadata.csv"
-    )
+    file.path("results", "phase01", "GSE125583", "metadata", "metadata_GSE125583.tsv")
   ),
-
   GSE64810 = c(
-    file.path(
-      "metadata",
-      "GSE64810_metadata.csv"
-    )
+    file.path("results", "phase01", "core", "metadata", "metadata_HD.tsv")
   ),
-
   GSE68719 = c(
-    file.path(
-      "metadata",
-      "GSE68719_metadata.csv"
-    )
+    file.path("results", "phase01", "core", "metadata", "metadata_PD.tsv")
   )
 )
 
-
-# ------------------------------------------------------------------------------
-# Counts — candidatos explícitos
-#
-# Para GEOs, raw counts NCBI são prioridade.
-# ------------------------------------------------------------------------------
-
+# Input preferencial por dataset. Mantenha raw counts GEO nao filtrados.
+# ROSMAP usa o produto harmonizado GeneID da Fase 01c, NAO uma matriz
+# ja filtrada para expressao diferencial.
 count_candidates <- list(
-
   ROSMAP = c(
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "qc",
-      "counts_ROSMAP_GeneID.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "qc",
-      "ROSMAP_counts_GeneID.tsv"
-    ),
-    file.path(
-      "results",
-      "candidate_ROSMAP",
-      "qc",
-      "counts_ROSMAP_harmonized.tsv"
-    ),
-    file.path(
-      "data",
-      "processed",
-      "ROSMAP",
-      "ROSMAP_counts_GeneID.tsv"
-    ),
-    file.path(
-      "data",
-      "processed",
-      "ROSMAP_counts_GeneID.tsv"
-    )
+    file.path("results", "phase01", "ROSMAP", "harmonization", "counts_ROSMAP_GeneID_main.tsv.gz")
   ),
-
   GSE125583 = c(
-    file.path(
-      "data",
-      "raw",
-      "GSE125583",
-      "GSE125583_raw_counts_GRCh38.p13_NCBI.tsv.gz"
-    ),
-    file.path(
-      "results",
-      "candidate_GSE125583",
-      "qc",
-      "counts_GSE125583_DE_filtered.tsv"
-    )
+    file.path("data", "raw", "GSE125583", "GSE125583_raw_counts_GRCh38.p13_NCBI.tsv.gz")
   ),
-
   GSE64810 = c(
-    file.path(
-      "data",
-      "raw",
-      "GSE64810",
-      "GSE64810_raw_counts_GRCh38.p13_NCBI.tsv.gz"
-    ),
-    file.path(
-      "results",
-      "qc",
-      "counts_HD_DE_filtered.tsv"
-    )
+    file.path("data", "raw", "GSE64810", "GSE64810_raw_counts_GRCh38.p13_NCBI.tsv.gz")
   ),
-
   GSE68719 = c(
-    file.path(
-      "data",
-      "raw",
-      "GSE68719",
-      "GSE68719_raw_counts_GRCh38.p13_NCBI.tsv.gz"
-    ),
-    file.path(
-      "results",
-      "qc",
-      "counts_PD_DE_filtered.tsv"
-    )
+    file.path("data", "raw", "GSE68719", "GSE68719_raw_counts_GRCh38.p13_NCBI.tsv.gz")
   )
 )
 
-
-# ------------------------------------------------------------------------------
-# Diretórios de busca controlada.
-# ------------------------------------------------------------------------------
-
-metadata_search_dirs <- list(
-  ROSMAP = c(
-    file.path("results", "candidate_ROSMAP"),
-    "metadata"
-  ),
-  GSE125583 = c(
-    file.path("results", "candidate_GSE125583"),
-    "metadata"
-  ),
-  GSE64810 = c(
-    "metadata",
-    file.path("results", "qc")
-  ),
-  GSE68719 = c(
-    "metadata",
-    file.path("results", "qc")
-  )
-)
-
-count_search_dirs <- list(
-  ROSMAP = c(
-    file.path("results", "candidate_ROSMAP"),
-    file.path("data", "processed", "ROSMAP"),
-    file.path("data", "processed")
-  ),
-  GSE125583 = c(
-    file.path("data", "raw", "GSE125583"),
-    file.path("results", "candidate_GSE125583")
-  ),
-  GSE64810 = c(
-    file.path("data", "raw", "GSE64810"),
-    file.path("results", "qc")
-  ),
-  GSE68719 = c(
-    file.path("data", "raw", "GSE68719"),
-    file.path("results", "qc")
-  )
-)
+# Buscar automaticamente em diretorios antigos nao e reproduzivel.
+# O script falha com erro explicito se o arquivo aprovado nao existir.
+# A checagem de inputs anterior a execucao e feita pelo verificador Python.
+ALLOW_AUTOMATIC_INPUT_DISCOVERY <- FALSE
+metadata_search_dirs <- list()
+count_search_dirs <- list()
 
 
 # ==============================================================================
@@ -563,8 +427,8 @@ dataset_registry <- data.table(
     "PD"
   ),
   cohort_role = c(
-    "principal",
     "validation",
+    "principal",
     "principal",
     "principal"
   )
@@ -717,8 +581,16 @@ resolve_metadata_file <- function(dataset) {
     return(
       list(
         file = explicit_existing[1],
-        resolution = "explicit_candidate"
+        resolution = "approved_explicit_input"
       )
+    )
+  }
+
+  if (!ALLOW_AUTOMATIC_INPUT_DISCOVERY) {
+    stop(
+      dataset, ": metadata aprovado nao encontrado. Caminho esperado: ",
+      paste(explicit, collapse = "; "),
+      ". Nao reutilize automaticamente os arquivos legacy."
     )
   }
 
@@ -879,8 +751,16 @@ resolve_count_file <- function(
     return(
       list(
         file = explicit_existing[1],
-        resolution = "explicit_candidate"
+        resolution = "approved_explicit_input"
       )
+    )
+  }
+
+  if (!ALLOW_AUTOMATIC_INPUT_DISCOVERY) {
+    stop(
+      dataset, ": counts aprovados nao encontrados. Caminho esperado: ",
+      paste(explicit, collapse = "; "),
+      ". Nao reutilize automaticamente counts filtrados para DE."
     )
   }
 
@@ -1771,12 +1651,46 @@ align_counts_metadata <- function(
     drop = FALSE
   ]
 
-  # Renomear counts para o ID interno escolhido no metadata.
-  colnames(counts) <- metadata$sample_id_internal
+  # Identity audit 2026-11: same HD/PD controls can have distinct GEO GSM
+  # accessions (PD reanalysis). Use study_sample_id as the canonical key
+  # for HD/PD only; preserve both GEO and original_gsm for provenance.
+  source_ids <- metadata$sample_id_internal
+  study_ids <- if ("study_sample_id" %in% names(metadata)) {
+    clean_chr(metadata$study_sample_id)
+  } else rep(NA_character_, nrow(metadata))
+  geo_ids <- if ("geo_accession" %in% names(metadata)) {
+    clean_chr(metadata$geo_accession)
+  } else rep(NA_character_, nrow(metadata))
+  original_gsm <- if ("original_gsm" %in% names(metadata)) {
+    clean_chr(metadata$original_gsm)
+  } else rep(NA_character_, nrow(metadata))
 
-  # Metadata mínimo para deconvolução.
+  analytic_ids <- source_ids
+  if (dataset %in% c("GSE64810", "GSE68719")) {
+    if (anyNA(study_ids) || anyDuplicated(study_ids)) {
+      stop(dataset, ": study_sample_id missing or duplicated; refusing GEO-only IDs.")
+    }
+    expected_prefix <- ifelse(metadata$group == "Control", "^C_",
+                              if (disease == "HD") "^H_" else "^P_")
+    if (any(!mapply(grepl, pattern=expected_prefix, x=study_ids))) {
+      stop(dataset, ": study_sample_id incompatible with case/control group.")
+    }
+    if (anyNA(geo_ids) || anyDuplicated(geo_ids)) {
+      stop(dataset, ": GEO accessions missing/duplicated; cannot audit identity.")
+    }
+    analytic_ids <- study_ids
+  }
+  if (anyNA(analytic_ids) || anyDuplicated(analytic_ids)) {
+    stop(dataset, ": non-unique canonical analytical sample IDs.")
+  }
+
+  colnames(counts) <- analytic_ids
   metadata_out <- data.table(
-    sample_id = metadata$sample_id_internal,
+    sample_id = analytic_ids,
+    source_sample_id = source_ids,
+    study_sample_id = study_ids,
+    geo_accession = geo_ids,
+    original_gsm = original_gsm,
     group_original = metadata$group_original,
     group = metadata$group,
     disease = disease,
@@ -2312,6 +2226,7 @@ marker_set_summary_rows <- list()
 input_resolution_rows <- list()
 status_rows <- list()
 output_manifest_rows <- list()
+identity_rows <- list()
 
 summary_counter <- 1L
 coverage_counter <- 1L
@@ -2466,6 +2381,10 @@ for (
   counts_full <- aligned$counts
   metadata <- aligned$metadata
   alignment_mode_i <- aligned$alignment_mode
+  identity_rows[[dataset_i]] <- data.table::copy(metadata[, .(
+    sample_id, source_sample_id, study_sample_id,
+    geo_accession, original_gsm, group, disease, cohort_role
+  )])[, dataset := dataset_i]
 
   rm(
     metadata_raw,
@@ -2501,36 +2420,35 @@ for (
       ncol(
         counts_full
       ) !=
-        EXPECTED_ROSMAP_MAIN_SAMPLES
+        EXPECTED_ROSMAP_VALIDATION_SAMPLES
   ) {
 
     warning(
       "ROSMAP: esperávamos ",
-      EXPECTED_ROSMAP_MAIN_SAMPLES,
-      " amostras no fenótipo principal, mas foram alinhadas ",
+      EXPECTED_ROSMAP_VALIDATION_SAMPLES,
+      " amostras no fenotipo de validacao, mas foram alinhadas ",
       ncol(
         counts_full
       ),
-      ". Verifique se o metadata selecionado é o metadata principal da Fase 01c."
+      ". Verifique se o metadata selecionado corresponde ao recorte AD/controle da Fase 01c (usado como validacao)."
     )
   }
 
   if (
     dataset_i == "GSE125583" &&
-      ncol(
-        counts_full
-      ) !=
-        EXPECTED_GSE125583_SAMPLES
+      !(ncol(counts_full) %in% EXPECTED_GSE125583_SAMPLES_ALLOWED)
   ) {
-
     warning(
-      "GSE125583: esperávamos ",
-      EXPECTED_GSE125583_SAMPLES,
-      " amostras, mas foram alinhadas ",
-      ncol(
-        counts_full
-      ),
-      "."
+      "GSE125583: foram alinhadas ", ncol(counts_full),
+      " amostras; esperavamos 289 (coorte processada completa) ",
+      "ou 288 (subconjunto com covariaveis disponiveis). ",
+      "Conferir o motivo da divergencia."
+    )
+  }
+  if (dataset_i == "GSE125583" && ncol(counts_full) == 289L) {
+    message(
+      "GSE125583: 289 amostras nesta preparacao; os modelos ajustados ",
+      "podem utilizar 288 apos exclusao documentada de covariaveis."
     )
   }
 
@@ -2985,13 +2903,13 @@ for (
   # 6.13 Status do dataset
   # ============================================================================
 
-  principal_coverage <- marker_set_summary_rows[[marker_set_counter - 2L]]
+  qc_coverage <- marker_set_summary_rows[[marker_set_counter - 2L]]
 
   # O índice acima corresponde ao top300 porque a ordem é top100, top300, top500.
   # Conferência defensiva:
   if (
-    principal_coverage$marker_set !=
-      PRIMARY_MARKER_SET
+    qc_coverage$marker_set !=
+      QC_MARKER_SET
   ) {
     stop(
       dataset_i,
@@ -3003,7 +2921,7 @@ for (
   dataset_note <- NA_character_
 
   if (
-    principal_coverage$min_celltype_assignment_coverage <
+    qc_coverage$min_celltype_assignment_coverage <
       MARKER_COVERAGE_WARN_THRESHOLD
   ) {
 
@@ -3194,6 +3112,49 @@ for (
 
 
 # ==============================================================================
+# 6.99 AUDIT CANONICAL HD/PD IDENTITIES (must fail before final PASS)
+# ==============================================================================
+identity_map <- data.table::rbindlist(identity_rows, use.names=TRUE, fill=TRUE)
+identity_hd <- identity_map[dataset == "GSE64810"]
+identity_pd <- identity_map[dataset == "GSE68719"]
+if (nrow(identity_hd) != 69L || nrow(identity_pd) != 73L) {
+  stop("HD/PD: expected 69/73 samples, got ",
+       nrow(identity_hd), "/", nrow(identity_pd))
+}
+if (anyNA(identity_hd$study_sample_id) || anyNA(identity_pd$study_sample_id) ||
+    anyDuplicated(identity_hd$sample_id) || anyDuplicated(identity_pd$sample_id)) {
+  stop("HD/PD: missing or duplicated canonical keys")
+}
+shared_controls <- merge(
+  identity_hd[group == "Control", .(
+    study_sample_id, HD_geo_accession=geo_accession
+  )],
+  identity_pd[group == "Control", .(
+    study_sample_id, PD_geo_accession=geo_accession,
+    PD_original_gsm=original_gsm
+  )],
+  by="study_sample_id", all=FALSE, sort=TRUE
+)
+if (nrow(shared_controls) != 44L ||
+    anyNA(shared_controls$PD_original_gsm) ||
+    !all(shared_controls$HD_geo_accession == shared_controls$PD_original_gsm) ||
+    length(intersect(identity_hd$sample_id, identity_pd$sample_id)) != 44L) {
+  stop("HD/PD: expected exactly 44 shared controls with PD original_gsm == HD GSM")
+}
+# No HD case should match a PD case or vice versa.
+if (any(identity_hd[group != "Control", sample_id] %in% identity_pd$sample_id) ||
+    any(identity_pd[group != "Control", sample_id] %in% identity_hd$sample_id)) {
+  stop("HD/PD: unexpected shared case sample ID")
+}
+# Provenance tables are review artifacts, not modifications to source metadata.
+data.table::fwrite(identity_map, file.path(result_dir, "05_sample_identity_map.tsv"),
+                   sep="\t", na="NA")
+data.table::fwrite(shared_controls,
+                   file.path(result_dir, "05_shared_HD_PD_controls.tsv"),
+                   sep="\t", na="NA")
+cat("Identity QC: 69 HD, 73 PD, 44 matched shared controls; PD original GSM agrees with HD GSM.\n")
+
+# ==============================================================================
 # 7. CONSOLIDAR RESULTADOS
 # ==============================================================================
 
@@ -3260,18 +3221,18 @@ global_checks <- rbindlist(
     ),
 
     make_check(
-      "ROSMAP_is_principal_AD",
+      "ROSMAP_is_validation_AD",
       dataset_registry[
         dataset == "ROSMAP",
         cohort_role
       ],
-      "principal",
+      "validation",
       if (
         dataset_registry[
           dataset == "ROSMAP",
           cohort_role
         ] ==
-          "principal"
+          "validation"
       ) {
         "PASS"
       } else {
@@ -3280,18 +3241,18 @@ global_checks <- rbindlist(
     ),
 
     make_check(
-      "GSE125583_is_validation_AD",
+      "GSE125583_is_principal_AD",
       dataset_registry[
         dataset == "GSE125583",
         cohort_role
       ],
-      "validation",
+      "principal",
       if (
         dataset_registry[
           dataset == "GSE125583",
           cohort_role
         ] ==
-          "validation"
+          "principal"
       ) {
         "PASS"
       } else {
@@ -3344,6 +3305,13 @@ global_checks <- rbindlist(
     ),
 
     make_check(
+      "HD_PD_44_shared_controls_verified",
+      nrow(shared_controls),
+      44L,
+      if (nrow(shared_controls) == 44L) "PASS" else "FAIL"
+    ),
+
+    make_check(
       "all_outputs_exist",
       all(
         output_manifest$exists
@@ -3390,6 +3358,13 @@ status_table <- rbind(
 # ==============================================================================
 # 9. SALVAR QC CONSOLIDADO
 # ==============================================================================
+
+# Papel das coortes como dado independente, para auditorias posteriores.
+cohort_roles_file <- file.path(
+  result_dir,
+  "05_cohort_roles.tsv"
+)
+fwrite(dataset_registry, cohort_roles_file, sep = "\t")
 
 dataset_summary_file <- file.path(
   result_dir,
@@ -3520,6 +3495,12 @@ cat(
 cat(
   "  log2(CPM + 1)\n\n"
 )
+
+cat(
+  "Selecao de inputs:\n  Somente saidas aprovadas da Fase 01 (e counts raw GEO).\n"
+)
+
+print(input_resolution)
 
 cat(
   "Datasets:\n"

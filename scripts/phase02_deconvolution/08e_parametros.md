@@ -33,4 +33,4 @@
 - Confirmar a definição exata de “média por tipo” (soma de counts antes do CPM, média dos CPM por núcleo ou média dos perfis por doador); confirmar ainda `gamma`, normalização quantílica, versão do dtangle e denominadores de CPM.
 
 ## Novo teste 08e
-O script `08e_reproduzir_dtangle_orientador.R` aplica todos os genes comuns, seleção automática de 100 marcadores por tipo, escala log2(CPM+1), `data_type="rna-seq"`, `marker_method="ratio"` e duas construções alternativas do perfil médio por tipo; preserva todos os resultados anteriores.
+O script `08e_reproduce_advisor_dtangle.R` aplica todos os genes comuns, seleção automática de 100 marcadores por tipo, escala log2(CPM+1), `data_type="rna-seq"`, `marker_method="ratio"` e duas construções alternativas do perfil médio por tipo; preserva todos os resultados anteriores.

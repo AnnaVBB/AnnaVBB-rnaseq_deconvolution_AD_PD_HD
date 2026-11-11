@@ -1,19 +1,19 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-# 06b_visualizar_diagnosticos_MuSiC2.R
+# 06b_visualizations_MuSiC2.R
 # =============================================================================
 # Gera gráficos de diagnóstico para a etapa 06 SEM executar o MuSiC2 novamente.
 # Rodar na raiz do projeto:
-#   Rscript scripts/phase02_deconvolution/06b_visualizar_diagnosticos_MuSiC2.R
+#   Rscript scripts/phase02_deconvolution/06b_visualizations_MuSiC2.R
 #
 # Entradas (geradas pelo 06):
 #   results/deconvolution/MuSiC2/06_proportions_long_all.tsv
 #   results/deconvolution/MuSiC2/06_run_summary.tsv
 #
 # Saída:
-#   results/deconvolution/MuSiC2/plots/*.png
-#   results/deconvolution/MuSiC2/plots/06b_zero_fraction_by_dataset_celltype.tsv
-#   results/deconvolution/MuSiC2/plots/06b_convergence_summary.tsv
+#   results/phase02/MuSiC/figures/06b/*.png
+#   results/phase02/MuSiC/figures/06b/06b_zero_fraction_by_dataset_celltype.tsv
+#   results/phase02/MuSiC/figures/06b/06b_convergence_summary.tsv
 #
 # ATENÇÃO: figuras são DIAGNÓSTICAS. Estimativas de corridas sem convergência
 # completa não devem ser interpretadas como resultados biológicos validados.
@@ -26,9 +26,10 @@ for (pkg in c("data.table", "ggplot2")) {
 }
 suppressPackageStartupMessages(library(data.table))
 suppressPackageStartupMessages(library(ggplot2))
+source("scripts/visualization/00_plot_style.R")
 
 result_root <- file.path("results", "deconvolution", "MuSiC2")
-plot_root <- file.path(result_root, "plots")
+plot_root <- file.path("results", "phase02", "MuSiC", "figures", "06b")
 dir.create(plot_root, showWarnings = FALSE, recursive = TRUE)
 
 p_file <- file.path(result_root, "06_proportions_long_all.tsv")
@@ -57,30 +58,17 @@ main[, group := factor(group, levels = c("Control", "AD", "HD", "PD"))]
 
 # Cores uniformes: coortes/condições, e uma cor para cada tipo celular.
 # Controles sempre cinza; cada doença mantém a mesma cor entre os gráficos.
-disease_colors <- c(
-  "AD" = "#7B2CBF", "HD" = "#277DA1", "PD" = "#E75480"
-)
-condition_colors <- c("Control" = "#94A3B8", disease_colors)
-cell_colors <- c(
-  "Ex" = "#E76F51", "In" = "#D69E00",
-  "Ast" = "#7D9D22", "Oli" = "#009E73",
-  "Opc" = "#56B4E9", "Mic" = "#0072B2",
-  "End" = "#9970AB", "Per" = "#CC79A7"
-)
+disease_colors <- PLOT_PALETTES$disease
+condition_colors <- c("Control" = "#656565", disease_colors)
+cell_colors <- PLOT_PALETTES$cell
 cohort_colors <- c(
-  "ROSMAP" = disease_colors[["AD"]],
-  "GSE125583" = "#9F5ACD",
+  "ROSMAP" = PLOT_PALETTES$AD_cohort[["ROSMAP"]],
+  "GSE125583" = PLOT_PALETTES$AD_cohort[["GSE125583"]],
   "GSE64810" = disease_colors[["HD"]],
   "GSE68719" = disease_colors[["PD"]]
 )
-plot_theme <- theme_minimal(base_size = 12) +
-  theme(
-    plot.title = element_text(face = "bold", colour = "#141937"),
-    plot.subtitle = element_text(colour = "#475569"),
-    panel.grid.minor = element_blank(),
-    legend.position = "right",
-    plot.caption = element_text(colour = "#475569", size = 9)
-  )
+plot_theme <- tcc_theme(base_size = 13) +
+  theme(legend.position = "bottom", plot.caption = element_text(size = 9))
 
 # ---------------------------------------------------------------------------
 # 1. Taxa de não convergência POR AMOSTRA DE DOENÇA.
@@ -101,7 +89,7 @@ plot_conv <- ggplot(cv, aes(x = reorder(run_label, nonconvergence_rate),
        y = "Percentual das amostras de doença (%)",
        caption = "Convergência das iterações de MuSiC2; não representa falha de todas as amostras.") +
   plot_theme
-ggsave(file.path(plot_root, "06b_01_nao_convergencia.png"), plot_conv, width = 11, height = 5.6, dpi = 180)
+tcc_ggsave(file.path(plot_root, "06b_01_nao_convergencia.png"), plot_conv, width = 11, height = 6.2)
 
 # ---------------------------------------------------------------------------
 # 2. Fração de estimativas exatamente zero por tipo e dataset.
@@ -127,7 +115,7 @@ plot_zero <- ggplot(zero_summary, aes(x = dataset, y = cell_type,
   labs(title = "MuSiC2 — estimativas exatamente iguais a zero", x = "Coorte", y = "Tipo celular",
        fill = "Zeros (%)", caption = "Referência main24/top300. Zero estimado não prova ausência da célula.") +
   plot_theme + theme(panel.grid = element_blank())
-ggsave(file.path(plot_root, "06b_02_mapa_zeros.png"), plot_zero, width = 10.5, height = 6.4, dpi = 180)
+tcc_ggsave(file.path(plot_root, "06b_02_mapa_zeros.png"), plot_zero, width = 11.5, height = 7.3)
 
 # ---------------------------------------------------------------------------
 # 3. Perfis composicionais: média por coorte e condição.
@@ -146,7 +134,7 @@ plot_mix <- ggplot(mean_comp, aes(x = condition_label, y = 100 * mean_proportion
        x = NULL, y = "Contribuição estimada (%)", fill = "Tipo celular",
        caption = "Descrição, NÃO inferência. In e Opc são praticamente zerados. Não comparar coortes como amostras equivalentes.") +
   plot_theme
-ggsave(file.path(plot_root, "06b_03_composicao_media.png"), plot_mix, width = 12, height = 7, dpi = 180)
+tcc_ggsave(file.path(plot_root, "06b_03_composicao_media.png"), plot_mix, width = 13, height = 8)
 
 # ---------------------------------------------------------------------------
 # 4. Distribuições individuais por coorte. Escalas livres por tipo para detectar
@@ -166,8 +154,8 @@ for (ds in dataset_order) {
     plot_theme +
     theme(axis.text.x = element_text(angle = 45, hjust = 1),
           strip.text = element_text(face = "bold"))
-  ggsave(file.path(plot_root, paste0("06b_04_boxplots_", ds, ".png")),
-         plot_box, width = 13, height = 7, dpi = 180)
+  tcc_ggsave(file.path(plot_root, paste0("06b_04_boxplots_", ds, ".png")),
+         plot_box, width = 14.5, height = 8.5)
 }
 
 # ---------------------------------------------------------------------------
@@ -196,8 +184,8 @@ if (nrow(ra) > 0L && nrow(rb) > 0L) {
          x = "Tipo celular", y = "Diferença absoluta média (pontos percentuais)",
          caption = "Comparação pareada das mesmas 144 amostras; não demonstra causa da diferença.") +
     plot_theme
-  ggsave(file.path(plot_root, "06b_05_ROSMAP_sensibilidade.png"), plot_overlap,
-         width = 10, height = 5.5, dpi = 180)
+  tcc_ggsave(file.path(plot_root, "06b_05_ROSMAP_sensibilidade.png"), plot_overlap,
+         width = 10.5, height = 6.5)
 }
 
 cat("\nDiagnósticos 06b concluídos. Arquivos em:\n  ", plot_root, "\n", sep = "")

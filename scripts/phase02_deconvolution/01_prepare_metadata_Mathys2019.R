@@ -88,7 +88,7 @@ prepared_dir <- file.path(
 )
 
 result_dir <- file.path(
-  "results", "deconvolution", "mathys2019", "metadata"
+  "results", "phase02", "mathys2019", "metadata"
 )
 
 dir.create(prepared_dir, recursive = TRUE, showWarnings = FALSE)
@@ -103,7 +103,7 @@ supp1_file <- file.path(raw_dir, "41586_2019_1195_MOESM3_ESM.xlsx")
 supp3_file <- file.path(raw_dir, "41586_2019_1195_MOESM5_ESM.xlsx")
 
 bulk_meta_file <- file.path(
-  "results", "candidate_ROSMAP", "metadata", "metadata_ROSMAP.tsv"
+  "results", "phase01", "ROSMAP", "metadata", "metadata_ROSMAP.tsv"
 )
 
 log_file <- file.path(result_dir, "01_prepare_metadata_Mathys2019.txt")

@@ -172,7 +172,7 @@ harmonized_dir <- file.path(
 
 result_dir <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "gene_harmonization"
 )
@@ -202,7 +202,7 @@ gene_file <- file.path(
 # Output do 01 usado somente para garantir que a etapa anterior foi concluída.
 step01_status_file <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "metadata",
   "01_prepare_metadata_status.tsv"

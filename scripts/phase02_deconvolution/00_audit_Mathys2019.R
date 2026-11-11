@@ -134,7 +134,8 @@ optional_metadata_files <- c(
 # É usado somente para tentar estimar overlap de doadores.
 rosmap_bulk_metadata_file <- file.path(
   "results",
-  "candidate_ROSMAP",
+  "phase01",
+  "ROSMAP",
   "metadata",
   "metadata_ROSMAP.tsv"
 )
@@ -149,7 +150,7 @@ private_synapse_manifest <- file.path(
 
 out_dir <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "audit"
 )

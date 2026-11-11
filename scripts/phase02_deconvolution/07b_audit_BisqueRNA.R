@@ -1,6 +1,7 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# 07c_auditar_BisqueRNA.R — AUDITORIA DE CALIBRAÇÃO/COMPARABILIDADE
+# 07b_audit_BisqueRNA.R — AUDITORIA DE CALIBRAÇÃO/COMPARABILIDADE
+# Note: original output tables retain 07c_ prefixes for historical traceability.
 # ============================================================================== 
 # NÃO altera a referência, a Fase 06, os outputs originais do Bisque (07), nem
 # renv.lock. A comparação de cenários é exploratória, não seleção por p-valor.
@@ -27,7 +28,12 @@
 # ==============================================================================
 
 ROOT <- file.path('results','deconvolution','BisqueRNA')
-OUT <- file.path('results','deconvolution','BisqueRNA_Audit')
+OUT <- Sys.getenv('TCC_BISQUE07B_OUTPUT_ROOT',
+                  unset=file.path('results','phase02','BisqueRNA','audit_reference_review'))
+if (normalizePath(OUT,mustWork=FALSE) ==
+    normalizePath(file.path('results','deconvolution','BisqueRNA_Audit'),mustWork=FALSE)) {
+  stop('Refusing to overwrite original 07c BisqueRNA audit files.')
+}
 DATASETS <- c('ROSMAP','GSE125583','GSE64810','GSE68719')
 CT <- c('Ex','In','Ast','Oli','Opc','Mic','End','Per')
 RUN_LEGACY <- identical(trimws(Sys.getenv('BISQUE_RUN_LEGACY','0')),'1')

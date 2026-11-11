@@ -234,7 +234,7 @@ reference_dir <- file.path(
 
 result_dir <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "reference_build"
 )
@@ -283,7 +283,7 @@ gene_mapping_file <- file.path(
 
 step01_status_file <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "metadata",
   "01_prepare_metadata_status.tsv"
@@ -291,7 +291,7 @@ step01_status_file <- file.path(
 
 step02_status_file <- file.path(
   "results",
-  "deconvolution",
+  "phase02",
   "mathys2019",
   "gene_harmonization",
   "02_harmonization_status.tsv"

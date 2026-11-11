@@ -4,7 +4,7 @@
 # ==============================================================================
 # OBJETIVO
 #   Executar a deconvolução de referência do BisqueRNA nas quatro coortes:
-#     ROSMAP (AD principal), GSE125583 (AD validação),
+#     ROSMAP (AD validação independente), GSE125583 (AD principal),
 #     GSE64810 (HD), GSE68719 (PD).
 #   Referência Mathys 2019 pathology-free: 24 doadores, 35.140 núcleos,
 #   oito tipos: Ex, In, Ast, Oli, Opc, Mic, End, Per.
@@ -119,20 +119,31 @@ BASE_SEED <- 20261021L
 # exige que os tamanhos, nomes de genes/amostras e arquivos-fonte coincidam.
 REUSE_VERIFIED_CHECKPOINTS <- TRUE
 
-BULK_ROOT <- file.path("data", "processed", "deconvolution")
+# Explicit opt-in for refitting: this script is NOT needed for figure regeneration.
+if (Sys.getenv("BISQUE_ALLOW_REFIT", unset="0") != "1") {
+  stop("Bisque refit disabled by default. For audited refit set BISQUE_ALLOW_REFIT=1 and use a staging output root.")
+}
+BULK_ROOT <- Sys.getenv("TCC_BISQUE_BULK_ROOT",
+                        unset=file.path("data", "processed", "deconvolution"))
 REF_ROOT <- file.path("data", "reference", "mathys2019", "phase02_prepared", "reference")
 MARKER_ROOT <- file.path("data", "reference", "mathys2019", "phase02_prepared", "markers")
-RESULT_ROOT <- file.path("results", "deconvolution", "BisqueRNA")
+RESULT_ROOT <- Sys.getenv("TCC_BISQUE_RESULT_ROOT",
+                          unset=file.path("results", "phase02", "BisqueRNA_refit_review"))
+if (normalizePath(RESULT_ROOT, mustWork=FALSE) ==
+    normalizePath(file.path("results", "deconvolution", "BisqueRNA"), mustWork=FALSE)) {
+  stop("Refusing to overwrite historical validated BisqueRNA outputs.")
+}
 
 REF_COUNTS_FILE <- file.path(REF_ROOT, "mathys2019_pathology_free_geneid_counts_sparse.rds")
 REF_META_FILE <- file.path(REF_ROOT, "mathys2019_pathology_free_cell_metadata_aligned.tsv")
-STATUS_05_FILE <- file.path("results", "deconvolution", "bulk_preparation", "05_status.tsv")
+STATUS_05_FILE <- Sys.getenv("TCC_BISQUE_STATUS05",
+  unset=file.path("results", "phase02", "bulk_preparation", "05_status.tsv"))
 MUSIC2_LONG_FILE <- file.path("results", "deconvolution", "MuSiC2", "06_proportions_long_all.tsv")
 
 REGISTRY <- data.frame(
   dataset=c("ROSMAP", "GSE125583", "GSE64810", "GSE68719"),
   disease=c("AD", "AD", "HD", "PD"),
-  cohort_role=c("principal", "validation", "principal", "principal"),
+  cohort_role=c("validation", "principal", "principal", "principal"),
   stringsAsFactors=FALSE
 )
 
