@@ -1,5 +1,6 @@
 #!/usr/bin/env Rscript
 # bMIND: read-only exploratory displays of historical 12–12f outputs.
+# v2: explicit gene/chain-level residual summaries; complete 12f subtitle.
 # Does not load MIND, does not run MCMC and never rewrite historical results.
 suppressPackageStartupMessages({
   if (!requireNamespace('data.table', quietly=TRUE) || !requireNamespace('ggplot2', quietly=TRUE))
@@ -79,20 +80,56 @@ for (st in c('12b','12c')) {
             x='Classic potential scale-reduction factor (Rhat)',y='Combined effective sample size (log scale)',color='Component')+base_theme()
   export(st,name,p,x$path,12,7)
 }
-# 12d: exploratory residual-prior configurations; display available chain residual summaries.
+# 12d-12f: residual summaries are ONE ROW PER GENE x PRIOR x MCMC CHAIN.
+# The old aes(group=interaction(gene,model)) drew several unlabeled boxplots at
+# the same x position, which was misleading. Show gene identity explicitly.
 for (st in c('12d','12e','12f')) {
-  x <- load_file(st,paste0(st,'_residual.tsv'),c('gene','model','median'))
+  x <- load_file(st,paste0(st,'_residual.tsv'),c('gene','model','chain','median'))
   name <- paste0(st,'_residual_median')
   if (is.null(x$df)) {add(st,name,x$path,state='SKIP',reason=x$reason);next}
-  d <- copy(x$df);d[,median:=suppressWarnings(as.numeric(median))];d<-d[is.finite(median)]
+  d <- copy(x$df)
+  d[, median := suppressWarnings(as.numeric(median))]
+  d <- d[is.finite(median) & !is.na(gene) & !is.na(model) & !is.na(chain)]
   if (!nrow(d)) {add(st,name,x$path,state='SKIP',reason='No finite residual summaries');next}
-  p <- ggplot(d,aes(model,median,group=interaction(gene,model)))+
-    geom_boxplot(outlier.shape=NA,fill='#D8D8D8',color='#3B3B3B',width=.56)+
-    geom_point(position=position_jitter(width=.12,height=0),alpha=.7,size=2,color='#525252')+
-    labs(title=paste('bMIND',st,'— residual variance sensitivity'),
-         subtitle='Experimental priors; each point is one gene/chain summary',
-         x='Prior configuration',y='Median posterior residual variance')+base_theme()
-  export(st,name,p,x$path,12,7)
+  if (anyDuplicated(d[,.(gene,model,chain)])) {
+    stop('Duplicate gene x prior x chain rows in: ', x$path)
+  }
+  d[,gene:=as.character(gene)]
+  d[,model:=as.character(model)]
+  if (st == '12d') {
+    # Across genes, prior comparisons should not superimpose gene-specific boxes.
+    d[,model:=factor(model,levels=unique(c('original','R_nu0002','R_nu002',model)))]
+    p <- ggplot(d,aes(x=model,y=median,group=model))+
+      geom_boxplot(outlier.shape=NA,fill='#D8D8D8',color='#3B3B3B',width=.52)+
+      geom_point(position=position_jitter(width=.09,height=0,seed=1204),
+                 alpha=.70,size=2,color='#525252')+
+      facet_wrap(~gene,nrow=1,scales='fixed')+
+      labs(title='bMIND 12d — residual variance prior sensitivity',
+           subtitle='Each panel is one gene; points are chain-level posterior medians',
+           x='Residual prior configuration',
+           y='Median posterior residual variance')+
+      base_theme()+theme(axis.text.x=element_text(angle=25,hjust=1))
+    export(st,name,p,x$path,14,7)
+  } else {
+    # Only R_nu002 is present in 12e and 12f: the boxes are GENE-specific,
+    # not comparisons of priors. Each dot corresponds to one chain.
+    d[,gene:=factor(gene,levels=unique(gene))]
+    n_prior <- uniqueN(d$model)
+    if (n_prior != 1L) {
+      stop('Expected one prior configuration in ',st,'; found ',n_prior)
+    }
+    prior_name <- unique(d$model)[[1L]]
+    p <- ggplot(d,aes(x=gene,y=median,group=gene))+
+      geom_boxplot(outlier.shape=NA,fill='#D8D8D8',color='#3B3B3B',width=.52)+
+      geom_point(position=position_jitter(width=.12,height=0,seed=1205),
+                 alpha=.78,size=2,color='#525252')+
+      labs(title=paste('bMIND',st,'— residual variance by gene'),
+           subtitle=paste0('Prior ',prior_name,
+             '; each point is one MCMC chain; boxes summarize chains within each gene'),
+           x='Gene (technical pilot)',y='Median posterior residual variance')+
+      base_theme()+theme(axis.text.x=element_text(angle=45,hjust=1))
+    export(st,name,p,x$path,if(st=='12f') 15 else 12,7.5)
+  }
 }
 # 12e/12f: rank-normalized Rhat, ESS and MCSE summaries from stored diagnostics.
 for (st in c('12e','12f')) {
@@ -116,13 +153,20 @@ if (is.null(x$df)) add('12f','12f_stratified_panel',x$path,state='SKIP',reason=x
   d<-copy(x$df);d[,expression_bin:=factor(expression_bin,levels=1:3)];d[,variability_bin:=factor(variability_bin,levels=1:3)]
   if (!nrow(d)) add('12f','12f_stratified_panel',x$path,state='SKIP',reason='Empty panel') else {
     z<-d[,.(n=.N),by=.(expression_bin,variability_bin)]
-    p<-ggplot(z,aes(expression_bin,variability_bin,fill=n))+
-      geom_tile(color='white',linewidth=1)+geom_text(aes(label=n),size=7)+
-      scale_fill_gradient(low='#E7E7E7',high='#656565')+
-      coord_equal()+labs(title='bMIND 12f: technical panel stratification',
-        subtitle='Expression tertile × variability tertile; counts are selected genes',
-        x='Expression tertile',y='Variability tertile',fill='Genes')+base_theme()
-    export('12f','12f_stratified_panel',p,x$path,9,7)
+    # Make subtitle a two-line sentence, widen the canvas, and remove the
+    # redundant legend (all cells can show their selected-gene counts directly).
+    p<-ggplot(z,aes(expression_bin,variability_bin))+
+      geom_tile(fill='#BAC0C6',color='white',linewidth=1.1)+
+      geom_text(aes(label=n),size=7,color='#111111')+
+      scale_x_discrete(drop=FALSE)+scale_y_discrete(drop=FALSE)+
+      coord_equal()+
+      labs(title='bMIND 12f — technical panel stratification',
+        subtitle=paste0('Expression tertiles × within-expression variability tertiles\n',
+                        'Counts indicate selected genes (total n = ',nrow(d),')'),
+        x='Expression tertile',y='Variability tertile')+
+      base_theme()+theme(plot.subtitle=element_text(size=13,lineheight=1.1),
+                         plot.margin=margin(18,22,18,22))
+    export('12f','12f_stratified_panel',p,x$path,12,8)
   }
 }
 # Always publish a manifest with explicit missing/skip provenance.

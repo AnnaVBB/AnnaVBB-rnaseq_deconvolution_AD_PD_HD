@@ -1,42 +1,34 @@
-# Bloco 12–12f: bMIND exploratório
+# Correção pontual da auditoria bMIND (12)
 
-Este pacote **não altera nem executa os seis scripts científicos do bMIND**. Não cria MCMC novos nem usa seus outputs para substituir os modelos HC3/GLS principais.
+## Problema identificado no código anterior
 
-## Instalação
+A tabela histórica `12b_diagnostics.tsv` contém uma coluna `stage` para distinguir cadeias/execuções com cronogramas `short` e `long`. O auditor sobrescrevia esse campo com `12b` e depois procurava duplicatas por `stage/model/gene/component/parameter`. Assim, parâmetros distintos de `short` e `long` pareciam duplicados.
+
+A versão corrigida guarda o campo original em `run_schedule`; preserva a identificação externa da análise em `stage`; e agrupa e verifica a unicidade *dentro de cada cronograma*. Não altera os diagnósticos, filtros de Rhat/ESS, dados originais ou MCMC.
+
+## Instalação (sem unzip)
 
 Na raiz do repositório:
 
 ```bash
-python3 -m zipfile -e TCC_PHASE02_BMIND_12.zip .
-python3 scripts/maintenance/12_install_rules.py
-python3 scripts/maintenance/12_install_rules.py --apply
+mkdir -p backups
+cp scripts/maintenance/12_audit_bmind_diagnostics.R "backups/12_audit_bmind_diagnostics_$(date +%Y%m%d_%H%M%S).R"
+python3 -m zipfile -e TCC_BMIND_AUDITOR_12_FIX_SCHEDULE.zip .
+Rscript -e 'invisible(parse(file="scripts/maintenance/12_audit_bmind_diagnostics.R")); cat("Sintaxe OK\n")'
 ```
 
-## Executar inventário + figuras
+## Teste rápido
 
 ```bash
-snakemake --snakefile workflow/Snakefile_phase02.smk --cores 1 --dry-run phase02_bmind_exploratory
-snakemake --snakefile workflow/Snakefile_phase02.smk --cores 1 --rerun-incomplete --printshellcmds phase02_bmind_exploratory
+Rscript scripts/maintenance/12_audit_bmind_diagnostics.R > logs/phase02/12_bmind_diagnostics_audit.log 2>&1
 ```
 
-Consulte `results/phase02/bMIND_pilot/12_historical_inventory.tsv`, `results/phase02/bMIND_pilot/figures/12_figure_manifest.tsv` e `results/phase02/bMIND_pilot/figures/12_figure_audit.tsv`.
-
-`SKIP` significa que o arquivo necessário **não estava disponível ou não tinha as colunas esperadas**; não representa sucesso da respectiva análise. **A auditoria não exigirá um número fixo de figuras** porque as execuções históricas e parâmetros foram exploratórios. Não interprete um `PASS` de exportação como prova de convergência MCMC.
-
-## Renomeação em inglês (opcional, após revisão)
+Se passar, retome o alvo:
 
 ```bash
-python3 scripts/maintenance/12_rename_bmind_scripts.py
-python3 scripts/maintenance/12_rename_bmind_scripts.py --apply
+snakemake --snakefile workflow/Snakefile_phase02.smk --cores 1 --rerun-incomplete phase02_bmind_review
 ```
 
-O instalador faz backup e procura referências textuais em `scripts/`, `workflow/` e `docs/`. Revise `git diff` depois.
+Depois confira `results/phase02/bMIND_pilot/diagnostics/12_diagnostic_review.txt` e `12_mcmc_by_stage_component.tsv`. As linhas 12b/12c devem trazer `run_schedule` explicitamente.
 
-## Cuidados científicos
-
-- A configuração original do piloto 12 usa ROSMAP por padrão; isso **não altera** a decisão de GSE125583 como AD principal na análise composicional.
-- Os scripts antigos empregam diferentes ajustes experimentais de prior residual e configurações MCMC; não estão homologados como inferência biológica principal.
-- bMIND estima expressão específica por tipo celular condicionada às frações fornecidas; não estima frações de novo.
-- É necessário conferir convergência, autocorrelação, ESS, Rhat e adequação de priors para qualquer interpretação do piloto.
-- `results/deconvolution/bMIND_pilot/` permanece intacto e histórico; as novas figuras ficam em `results/phase02/bMIND_pilot/figures/`.
-- A incorporação do bMIND ao Snakefile é opcional, pelo alvo explícito `phase02_bmind_exploratory`.
+**Importante:** a mensagem fornecida pelo usuário até agora mostra o erro do Snakemake, não o erro original de R. Este pacote corrige um defeito confirmado pela revisão do código, que pode ou não ser o único bloqueio. Se persistir, execute `tail -n 80 logs/phase02/12_bmind_diagnostics_audit.log` e verifique a mensagem final.
