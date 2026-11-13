@@ -29,7 +29,7 @@
 # genes; comparacoes sao entre ESTIMATIVAS e nao testes de acuracia emparelhados.
 #
 # EXECUCAO, na raiz do repositorio:
-#   Rscript scripts/phase02_deconvolution/09_compare_deconvolution_methods.R
+#   Rscript scripts/phase02_deconvolution/09_comparar_metodos_deconvolucao.R
 #
 # OPCIONAL — ajustar covariaveis PREDEFINIDAS (nomes EXATOS do metadata 05):
 #   DECONV09_COVARS='age,sex,rin' Rscript scripts/.../09_comparar_...R
@@ -753,6 +753,79 @@ p <- ggplot(comp, aes(x = sample_label, y = mean_pct, fill = cell_type)) +
        x = NULL, y = "Contribuicao estimada (%)", fill = "Tipo") +
   base_theme() + theme(axis.text.x = element_text(angle = 30, hjust = 1))
 save_plot(p, "09_03_composicao_media.png", 17, 12)
+
+# 11.3b Painel comparativo completo (4 coortes x 3 metodos), como figura
+# principal de composicao. Usa D ja auditado e NAO refaz deconvolucao.
+# A figura e DESCRITIVA, nao ajustada e nao representa contagem de celulas.
+source(P("scripts", "visualization", "00_plot_style.R"), local = TRUE)
+
+comp_100 <- D[, .(mean_pct = 100 * mean(proportion)),
+              by = .(dataset, method, group, cell_type)]
+n_100 <- unique(D[, .(dataset, method, group, sample_id)])[
+  , .(n_samples = .N), by = .(dataset, method, group)]
+comp_100 <- merge(comp_100, n_100,
+                  by = c("dataset", "method", "group"), sort = FALSE)
+
+# Impedir correcao silenciosa de proporcoes ou omissao de tipos.
+check_100 <- comp_100[, .(sum_pct = sum(mean_pct), n_types = .N),
+                      by = .(dataset, method, group)]
+if (nrow(check_100) != length(DATASETS) * length(METHODS) * 2L ||
+    any(check_100$n_types != length(CELL_TYPES)) ||
+    any(abs(check_100$sum_pct - 100) > 1e-4)) {
+  stop("09_03b: composicoes incompletas ou com soma diferente de 100%")
+}
+
+order_datasets_100 <- c("ROSMAP", "GSE125583", "GSE68719", "GSE64810")
+order_methods_100 <- c("dtangle", "MuSiC2", "BisqueRNA")
+panel_levels_100 <- unlist(lapply(order_datasets_100, function(ds) {
+  paste0(ds, " · ", c("dtangle 08e", "MuSiC2", "BisqueRNA"))
+}))
+comp_100[, panel := factor(paste0(dataset, " · ", fifelse(
+  as.character(method) == "dtangle", "dtangle 08e", as.character(method))), levels = panel_levels_100)]
+comp_100[, cell_type := factor(cell_type, levels = CELL_TYPES)]
+comp_100[, group_label := paste0(fifelse(group == "Control", "Controle", group),
+                                 "\n(n=", n_samples, ")")]
+# Fator global apenas para ordenar Controle antes de casos em CADA faceta;
+# eixo X livre faz cada faceta apresentar exclusivamente os seus dois grupos.
+lab_100 <- unique(comp_100[, .(dataset, group, group_label)])
+lab_100[, dataset := factor(dataset, levels = order_datasets_100)]
+lab_100[, is_case := group != "Control"]
+setorder(lab_100, dataset, is_case)
+comp_100[, group_label := factor(group_label, levels = unique(lab_100$group_label))]
+
+p100 <- ggplot(comp_100, aes(x = group_label, y = mean_pct, fill = cell_type)) +
+  geom_col(width = 0.75, color = "white", linewidth = 0.20) +
+  facet_wrap(~panel, ncol = 3, scales = "free_x") +
+  ggplot2::scale_fill_manual(values = PLOT_PALETTES$cell, drop = FALSE) +
+  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 20),
+                     labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0))) +
+  labs(title = "Composicao celular estimada — controles e casos",
+       subtitle = "Medias por amostra; comparacao descritiva entre coortes e metodos",
+       x = NULL, y = "Contribuicao relativa media estimada (%)",
+       fill = "Tipo celular",
+       caption = paste0(
+         "Cada barra soma 100%; coortes de AD apresentadas separadamente. ",
+         "HD e PD compartilham 44 controles.\n",
+         "dtangle: 08e/pooled_counts; MuSiC2 e BisqueRNA: main24/top300. ",
+         "Sem ajuste de covariaveis ou testes.")) +
+  tcc_theme(base_size = 11) +
+  theme(legend.position = "top",
+        legend.title = element_blank(),
+        strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 10),
+        axis.text.x = element_text(size = 9, lineheight = 0.95),
+        axis.title.y = element_text(size = 11),
+        plot.title = element_text(size = 16),
+        plot.subtitle = element_text(size = 11),
+        plot.caption = element_text(size = 9, hjust = 0.5),
+        panel.grid = element_blank(),
+        panel.spacing = grid::unit(8, "mm"))
+
+file_100 <- file.path(PLOTS, "09_03b_composicao_100pct.png")
+tcc_save_plot(p100, file_100, width_mm = 440, height_mm = 340, dpi = 300)
+log_status("plot", basename(file_100), "PASS",
+           "Composicao 4 coortes x 3 metodos; 300 dpi, sem reestimacao")
 
 # 11.4 Boxplots: mesma escala Y por TIPO entre metodos e grupos.
 # O painel de cada tipo possui escala propria ("free_y"); nunca comparar

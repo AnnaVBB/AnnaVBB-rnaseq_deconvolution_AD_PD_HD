@@ -1,0 +1,382 @@
+---
+title: "03 | Deconvolução celular e inferência transdiagnóstica"
+subtitle: "Referência Mathys 2019 · métodos · auditorias · modelos ajustados · AD/HD/PD · bMIND"
+author: "TCC — resultados integrados da Fase 02"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+params:
+  project_root: "."
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: false, smooth_scroll: true}
+    number_sections: true
+    code_folding: hide
+    self_contained: true
+    df_print: kable
+    css: assets/tcc-report.css
+    fig_caption: true
+lang: pt-BR
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE,results='asis')
+root<-normalizePath(params$project_root,mustWork=TRUE)
+knitr::opts_knit$set(root.dir=root)
+source(file.path(root,'scripts/reports/00_report_helpers.R'),local=TRUE)
+rpt_required(c('results/phase02/mathys2019/marker_derivation/04_marker_derivation_status.tsv',
+               'results/phase02/method_comparison/09_dtangle_primary_provenance.tsv',
+               'results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv',
+               'results/deconvolution/Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv'))
+```
+
+<div class="tcc-hero">
+<div class="tcc-meta">Relatório de resultados · Fase 02 integral</div>
+**Questão central:** as alterações na contribuição relativa de RNA dos tipos celulares são compartilhadas entre Alzheimer, Huntington e Parkinson, ou dependem de coorte, método e definição dos tipos celulares?
+<div class="tcc-legend"><span class="tcc-chip ad">AD GSE125583</span><span class="tcc-chip hd">HD GSE64810</span><span class="tcc-chip pd">PD GSE68719</span><span class="tcc-chip">ROSMAP · validação AD</span><span class="tcc-chip main">dtangle 08e · principal</span></div>
+Este relatório é orientado às **evidências e à interpretação**, não a uma reexecução de algoritmos. Os TSVs históricos aprovados são mantidos imutáveis; a análise bMIND aparece como piloto exploratório.
+</div>
+
+# Principais resultados e interpretação científica
+
+A inferência principal utiliza **dtangle 08e** com referência `pooled_counts`; **MuSiC2 e BisqueRNA** fornecem verificações de sensibilidade metodológica, e **08g** examina sensibilidade à agregação da referência. Os efeitos individuais consideram covariáveis por coorte e erros robustos HC3. A inferência conjunta usa GLS para reconhecer a dependência introduzida por **44 controles compartilhados entre HD e PD**, além de um teste separado de **conjunção direcional** para as três doenças.
+
+```{r hero-joint}
+rpt_conjunction('results/deconvolution/Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv','principal','dtangle')
+```
+
+<div class="tcc-interpretation"><strong>Mensagem central:</strong> no cenário principal, os sinais de conjunção direcional sob BH devem ser interpretados separadamente da estimativa média GLS; a confirmação mais conservadora por BY e a validação com ROSMAP impõem ressalvas. Mudanças de frações representam **contribuição relativa estimada de RNA**, não contagem histológica ou número absoluto de células.</div>
+
+# Metodologia em síntese
+
+| Etapa | Insumo | Resultado | Questão de qualidade |
+|:---|:---|:---|:---|
+| Referência 00–04 | Mathys 2019, núcleos de córtex pré-frontal BA10 | Matriz de assinatura e marcadores | Identificadores, doadores e anotação |
+| Preparação 05 | Matrizes bulk harmonizadas | Arquivos comparáveis por gene/amostra | Identidade HD–PD e controles compartilhados |
+| MuSiC2 / BisqueRNA / dtangle 06–08 | Bulk + referência de oito tipos | Frações relativas de RNA por amostra | Precisão sintética, degeneração, estabilidade |
+| Comparação 09 | Três estimadores pareados | Concordância e sensibilidade | Não confundir acordo com acurácia |
+| Análises 10–11b | Frações e covariáveis | Diferenças caso–controle em pontos percentuais | Robustez HC3, dados ausentes |
+| Integração 13–14 | Efeitos por doença | GLS e conjunção direcional | Dependência HD/PD, BH/BY, cenário AD |
+| bMIND 12–12f | Bulk, frações e priors | Auditoria bayesiana técnica | Convergência MCMC ≠ verdade biológica |
+
+# Referência Mathys 2019 e preparação
+
+## Seleção dos doadores, harmonização de genes e oito tipos
+
+A referência snRNA-seq Mathys 2019 foi construída com **24 doadores sem patologia**, com anotações de oito categorias: **Ex, In, Ast, Oli, Opc, Mic, End e Per**. São tipos/compartimentos usados como componentes do modelo; a anotação celular não é uma verificação histológica independente dos bulk estudados.
+
+**Importante:** BA10 (referência) não coincide exatamente com todas as regiões da amostra bulk. Isso importa sobretudo para AD GSE125583 (giro fusiforme), embora ROSMAP e as coortes corticais tenham maior compatibilidade anatômica relativa.
+
+```{r mathys-status}
+rpt_table('results/phase02/mathys2019/marker_derivation/04_marker_derivation_status.tsv',
+          'Auditoria de construção e seleção dos marcadores',n=20)
+rpt_table('data/reference/mathys2019/phase02_prepared/markers/mathys2019_top300_markers.tsv',
+          'Lista de marcadores por tipo (amostra)',n=14)
+```
+
+## Papel e limitações dos marcadores
+
+Os marcadores procuram distinguir o sinal de RNA associado a cada tipo celular. A seleção de genes altamente específicos facilita a identificação, mas sua estabilidade pode depender de doador, região cerebral, expressão baixa e resposta associada à doença. A análise deve explorar quantos tipos são efetivamente distinguíveis, particularmente na oligodendroglia e compartimentos vasculares.
+
+# Preparação bulk e identidade HD–PD
+
+## Coortes consideradas
+
+| Coorte | Papel analítico | Grupo de comparação |
+|:---|:---|:---|
+| GSE125583 | AD principal | AD vs controles próprios |
+| ROSMAP | AD validação | AD vs controles próprios |
+| GSE64810 | HD | HD vs controles |
+| GSE68719 | PD | PD vs controles |
+
+## Auditorias da identidade e equivalência das matrizes
+
+```{r bulk-audit}
+rpt_table('results/phase02/bulk_preparation_id_review/05_sample_identity_map.tsv',
+          'Mapeamento de IDs para as amostras (amostra)',n=12)
+rpt_table('results/phase02/bulk_preparation_id_review/05_matrix_parity.tsv',
+          'Paridade numérica entre matrizes HD/PD',n=30)
+```
+
+O projeto identificou **44 controles compartilhados entre as coortes HD e PD**, representados por diferentes identificadores GEO. Após harmonização dos IDs canônicos, as **24 comparações das matrizes legadas com a preparação revisada** foram numericamente equivalentes. Esses resultados permitem preservar as estimativas existentes, mas exigem tratamento explícito da dependência entre os efeitos HD e PD na inferência conjunta.
+
+<div class="tcc-warning"><strong>Risco evitado:</strong> tratar as 44 amostras compartilhadas como controles independentes poderia subestimar a incerteza da inferência transdiagnóstica.</div>
+
+# MuSiC e MuSiC2 — inferência e auditoria
+
+## Estimativas, zeros e convergência
+
+```{r music-primary}
+rpt_gallery('results/phase02/MuSiC/figures',regex='06b_01|06b_02|06b_03|composition|proportion|zero|converg',n=9)
+rpt_table('results/deconvolution/MuSiC2/06_run_summary.tsv',
+          'Resumo das execuções MuSiC2',n=22)
+```
+
+**Interpretação:** tipos com fração estimada praticamente zero podem refletir insuficiência da assinatura, problemas de condicionamento ou baixa abundância. A convergência de um algoritmo de otimização não comprova exatidão das frações em tecido real.
+
+## Comparação com MuSiC convencional e sensibilidade a genes
+
+```{r music-audits}
+rpt_gallery('results/phase02/MuSiC/figures',regex='06c|06d|06e',n=10)
+rpt_table('results/deconvolution/MuSiC_Audit/06c_celltype_summary_all.tsv',
+          'Comparação convencional versus iterativo por tipo celular',n=18)
+```
+
+As auditorias identificaram que certos comportamentos, incluindo frações muito baixas em tipos específicos, já estavam presentes na estimativa inicial e não foram necessariamente introduzidos pelo refinamento iterativo. A escolha entre MuSiC e MuSiC2 deve considerar a estabilidade por coorte e tipo, não apenas a complexidade adicional do algoritmo.
+
+## Validação sintética — distinção essencial
+
+```{r music-synthetic}
+rpt_gallery('results/phase02/MuSiC/figures',regex='06f|06g|synthetic|MAE',n=10)
+rpt_table('results/deconvolution/MuSiC_Synthetic_Validation/06f_metrics_by_type.tsv',
+          'Métricas sintéticas MuSiC/NNLS por tipo',n=22)
+rpt_table('results/deconvolution/MuSiC2_Synthetic_Validation_06g/full/06g_summary_by_scenario.tsv',
+          'Sensibilidade sintética MuSiC2 por cenário (quando disponível)',n=20)
+```
+
+Os testes em misturas sintéticas fornecem uma verificação interna, pois a composição verdadeira é conhecida. Entretanto, **validação do MuSiC convencional/NNLS não substitui validação direta do procedimento iterativo do MuSiC2**, e misturas derivadas da mesma referência podem superestimar a transferibilidade a bulk reais. A etapa 06g examina cenários de composição e expressão; interpretar suas métricas considerando exatamente o algoritmo chamado e a distribuição de treinamento.
+
+# BisqueRNA — resultados e calibração
+
+## Frações celulares e dispersão
+
+```{r bisque-primary}
+rpt_gallery('results/phase02/BisqueRNA/figures',regex='composition|proportions|07_0|variab|zeros|mean',n=10)
+rpt_table('results/deconvolution/BisqueRNA/07_run_summary.tsv',
+          'Resumo das execuções BisqueRNA',n=20)
+```
+
+O BisqueRNA utiliza a referência de núcleos para estimar contribuições relativas. A possibilidade de calibração depende da relação entre referência e bulk. Em doença neurodegenerativa, variações na qualidade do RNA e no contexto celular podem afetar a comparabilidade.
+
+## Diagnósticos de sensibilidade e testes sintéticos
+
+```{r bisque-validation}
+rpt_gallery('results/phase02/BisqueRNA/figures',regex='07b|07d|calib|synthetic|donor',n=10)
+rpt_table('results/deconvolution/BisqueRNA_Audit/07d/C/07d_C_metrics_by_type.tsv',
+          'Avaliação leave-one-donor-out (quando disponível)',n=24)
+```
+
+**Interpretação:** o desempenho em validações derivadas da referência mede recuperação em cenários controlados. Acurácia real e estabilidade de tipos raros exigem evidências independentes, não apenas boa correlação em pseudobulks.
+
+# dtangle — método principal
+
+## Configuração escolhida e por que ela importa
+
+A configuração principal é **08e `pooled_counts` com 100 marcadores automáticos**, usada nas análises integradas e inferenciais. O **08g `donor_pseudobulk_mean_cpm`** é uma análise de sensibilidade da forma de agregação. Não confundir 08g com `mean_nucleus_cpm`, testado dentro da etapa 08e.
+
+```{r dtangle-primary}
+rpt_gallery('results/phase02/dtangle/figures',regex='08e|pooled|top100|primary|markers',n=10)
+rpt_table('results/phase02/method_comparison/09_dtangle_primary_provenance.tsv',
+          'Procedência da fração principal',n=8)
+```
+
+## Validações sintéticas e robustez
+
+```{r dtangle-validation}
+rpt_gallery('results/phase02/dtangle/figures',regex='08b|08c|08d|08f|08g|08h|synthetic|jaccard',n=13)
+rpt_table('results/deconvolution/dtangle/08f_synthetic_validation/08f_metrics_global.tsv',
+          'Síntese da validação sintética do 08e',n=20)
+```
+
+**Interpretação:** a escolha do dtangle principal é sustentada por avaliações de execução, assinaturas de marcadores e comparabilidade metodológica. Ela não implica que este seja o método mais acurado para todos os oito tipos celulares em todo tecido cerebral.
+
+## Sensibilidade 08e versus 08g
+
+```{r dtangle-sensitivity}
+rpt_table('results/phase02/method_comparison/09_dtangle_08e_vs_08g_summary.tsv',
+          'Mudança relativa (pp) entre estratégias de agregação da referência',n=32)
+```
+
+A interpretação deve ocorrer por coorte e tipo celular. Por exemplo, deslocamentos de alguns pontos percentuais em Ex alteram a composição total e, pela restrição de soma, podem repercutir nas demais frações mesmo sem alterações biológicas individuais.
+
+# Comparação integrada dos métodos — Fase 09
+
+## Concordância, CCC e Spearman
+
+```{r comparison-methods}
+rpt_table('results/deconvolution/Integrated_Comparison/09/09_concordancia_metodos.tsv',
+          'Concordância pareada entre métodos por tipo e coorte',n=40)
+rpt_gallery('results/phase02/method_comparison/figures',regex='09_03|09_04|09_05|agreement|concord',n=8)
+```
+
+A correlação de Spearman caracteriza a concordância de ordenação; o **coeficiente de concordância de Lin (CCC)** incorpora discrepâncias de localização e escala. Um método pode apresentar Spearman elevado e, ainda assim, viés substancial em pontos percentuais. Portanto, as duas medidas devem ser relatadas em conjunto.
+
+## Frações zero, variabilidade e coerência dos sinais
+
+```{r comparison-quality}
+rpt_table('results/deconvolution/Integrated_Comparison/09/09_celltype_variability_quality.tsv',
+          'Variabilidade e alertas técnicos das frações',n=36)
+rpt_table('results/deconvolution/Integrated_Comparison/09/09_directional_robustness_descriptive.tsv',
+          'Direções descritivas por doença e algoritmo',n=24)
+rpt_gallery('results/phase02/method_comparison/figures',regex='09_01|09_02|09_06|zero|direction',n=8)
+```
+
+A comparação serve para detectar concordância robusta ou instabilidade por tipo celular; não deve ser usada como um teste estatístico de efeitos compartilhados. Tipos com média próxima ou inferior a 5% merecem destaque na discussão de precisão.
+
+# Modelos ajustados caso–controle — Fases 10, 11 e 11b
+
+## Definição dos contrastes e covariáveis
+
+Os modelos utilizam comparações **dentro de cada coorte** e covariáveis disponíveis (idade, sexo, qualidade do RNA, intervalo pós-morte e/ou lote, conforme a cobertura). Os efeitos são reportados preferencialmente em **pontos percentuais** de contribuição relativa de RNA com incerteza robusta HC3.
+
+```{r adjusted-design}
+rpt_table('data/processed/deconvolution/10_approved_model_plan.tsv',
+          'Plano aprovado de ajustes por coorte',n=18)
+rpt_table('results/deconvolution/Integrated_Comparison/11_adjusted/11_design_audit.tsv',
+          'Auditoria de desenho',n=25)
+```
+
+## Oito tipos celulares
+
+```{r adjusted-cell}
+rpt_table('results/deconvolution/Integrated_Comparison/11_adjusted/11_adjusted_pp_HC3.tsv',
+          'Contrastes ajustados por tipo — amostra dos registros',
+          columns=c('dataset','method','cell_type','scale','effect','ci_low','ci_high','pvalue','status'),n=35)
+rpt_gallery('results/phase02/adjusted_models/figures',regex='cell|11_|10_|forest|HC3',n=7)
+```
+
+**Interpretação:** um efeito de +2 pp em um tipo celular corresponde a aumento de dois pontos percentuais na fração relativa estimada, **não a duas células adicionais nem a 2% de aumento absoluto na contagem celular**. As frações são composicionais: o aumento relativo de uma componente implica mudanças relativas em outras.
+
+## Agrupamentos celulares e sensibilidade CLR
+
+```{r adjusted-group}
+rpt_table('results/deconvolution/Integrated_Comparison/11b_grouped/11b_grouped_adjusted_pp_HC3.tsv',
+          'Contrastes ajustados por agrupamentos celulares',
+          columns=c('dataset','method','group_type','effect','ci_low','ci_high','status'),n=28)
+rpt_table('results/deconvolution/Integrated_Comparison/11_adjusted/11_clr_sensitivity.tsv',
+          'Sensibilidade composicional CLR (amostra)',n=22)
+rpt_gallery('results/phase02/adjusted_models/figures',regex='group|CLR|clr|compos',n=7)
+```
+
+Os agrupamentos (neurônios, oligodendróglia e vascular) podem conferir estabilidade a compartimentos de baixo sinal, mas reduzem a resolução. A análise CLR examina a dependência da escala, sem transformar a informação em medidas absolutas.
+
+# Integração transdiagnóstica — Fases 13 e 14
+
+## Por que não utilizar uma regressão mista única?
+
+No núcleo do estudo, há essencialmente **uma coorte por doença**, o que confunde parcialmente doença e coorte num modelo com efeito aleatório de coorte. Além disso, os estudos HD e PD compartilham 44 controles. Portanto, a inferência foi formulada em dois níveis: **efeitos caso–controle por doença** e **combinação consciente da covariância HD/PD**, complementada por teste de conjunção direcional.
+
+O efeito comum GLS e o teste de conjunção respondem perguntas diferentes: o primeiro estima uma tendência média; a conjunção verifica compatibilidade de efeitos na mesma direção nas três doenças. **Não interpretar significância média como evidência de que todas as doenças tiveram efeito significativo na mesma direção.**
+
+## Evidência numérica — AD principal
+
+```{r joint-main}
+rpt_conjunction('results/deconvolution/Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv',
+                scenario='principal',method='dtangle')
+```
+
+No cenário principal da inferência dtangle 08e, os registros auditados indicaram sinais de conjunção direcional para **End (endotélio)** e para o agrupamento **Vascular** sob ajuste BH. Os efeitos médios GLS foram, respectivamente, da ordem de **+1,17 pp** e **+2,18 pp**; os respectivos FDR-BH foram aproximadamente **0,0189** e **0,0369**. Nenhum dos dois permaneceu abaixo de 0,05 com a correção **BY** (respectivamente cerca de 0,0513 e 0,0676). Esses valores devem ser conferidos com o TSV apresentado imediatamente acima a cada atualização dos resultados. Esse padrão é sugestivo, mas **não representa confirmação robusta a todas as correções** nem medida direta de aumento do número de células vasculares.
+
+## Evidência numérica — ROSMAP de validação
+
+```{r joint-validation}
+rpt_conjunction('results/deconvolution/Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv',
+                scenario='validacao',method='dtangle')
+```
+
+A ausência de sinais BH no cenário de validação não demonstra ausência de mudança celular. Pode refletir região cerebral, diferenças de coorte, covariáveis, poder estatístico ou heterogeneidade. É uma **limitação de reprodutibilidade transdiagnóstica**, a ser destacada sem afirmar validação positiva.
+
+## Gráficos de efeito médio, conjunção e sensibilidade
+
+```{r joint-plots}
+rpt_gallery('results/phase02/transdiagnostic_inference/figures',
+            regex='14_01|14_02|14_03|14_04|14_05|14_06|14_08',n=8)
+```
+
+**Leitura do forest plot:** o eixo X expressa o efeito GLS em pontos percentuais, e o intervalo mostra incerteza da estimativa média. A forma do ponto / painel de conjunção indica uma **hipótese adicional**, que não deve ser confundida com o IC do GLS.
+
+## Dependência HD/PD e validade estatística
+
+```{r shared-inference}
+rpt_table('results/deconvolution/Integrated_Comparison/14_joint/14_HD_PD_shared_control_covariance.tsv',
+          'Covariância de efeitos HD/PD em razão dos controles compartilhados',n=22)
+rpt_gallery('results/phase02/transdiagnostic_inference/figures',regex='14_07|shared_control|covarian',n=4)
+rpt_table('results/deconvolution/Integrated_Comparison/14_joint/14_model_reproduction_checks.tsv',
+          'Reprodução dos efeitos de entrada (quando disponível)',n=20)
+```
+
+A inclusão da covariância é metodologicamente indispensável para evitar a suposição incorreta de independência entre contrastes HD e PD. A interpretação de efeitos compartilhados continua restrita ao conjunto de coortes analisado, e não representa estimativa populacional universal para cada diagnóstico.
+
+## Comparação entre algoritmos na inferência conjunta
+
+```{r joint-allmethods}
+rpt_table('results/deconvolution/Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv',
+          'Resultados transdiagnósticos — conjunto integral (amostra)',
+          columns=c('scenario','method','family','endpoint','status','gls_effect_pp','fdr_gls','fdr_conjunction','fdr_by_conjunction','classification'),n=44)
+```
+
+A concordância entre métodos em um sinal de doença agrega plausibilidade metodológica, mas pode refletir uma assinatura de referência comum. O método principal foi definido **antes** de escolher os resultados estatisticamente mais favoráveis.
+
+# bMIND — piloto bayesiano exploratório
+
+## O que acrescenta além da deconvolução?
+
+MuSiC2, BisqueRNA e dtangle estimam **proporções relativas por tipo celular**. O bMIND utiliza expressão bulk e frações fornecidas para inferir **expressão gênica específica por tipo celular**, associada a distribuições posteriores. A inferência bayesiana requer avaliar cadeias MCMC, Rhat, ESS, parâmetros de variância/covariância (VCV) e a influência dos priors.
+
+## Composição usada como entrada
+
+```{r bmind-input}
+rpt_gallery('results/phase02/bMIND_pilot/figures',regex='12_fraction_readiness',n=1)
+```
+
+A distribuição das frações serve para caracterizar o piloto; não constitui um teste de acurácia das estimativas de expressão específicas por tipo.
+
+## Problemas iniciais e diagnósticos posteriores
+
+```{r bmind-convergence}
+rpt_bmind_audit('results/phase02/bMIND_pilot/diagnostics/12_mcmc_by_stage_component.tsv')
+rpt_gallery('results/phase02/bMIND_pilot/figures',regex='12b_mcmc|12c_mcmc|12e_convergence|12f_convergence',n=5)
+```
+
+Os diagnósticos históricos evidenciaram problemas nas cadeias iniciais, especialmente em componentes VCV. Nas etapas 12e/12f, a auditoria documentou ausência de parâmetros sinalizados pelo critério adotado (Rhat normalizado por postos menor que 1,01; Bulk e Tail ESS acima de 400). Os dois conjuntos não têm necessariamente painéis de genes idênticos e nem sempre usam as mesmas métricas, de modo que não se deve atribuir causalidade às mudanças de configuração apenas pela comparação visual.
+
+## Sensibilidade ao prior residual e painel estratificado
+
+```{r bmind-priors}
+rpt_gallery('results/phase02/bMIND_pilot/figures',regex='12d_residual|12e_residual|12f_residual|12f_stratified_panel',n=5)
+```
+
+O prior especifica a distribuição inicial das variâncias antes da observação dos dados. As mudanças na variância residual posterior mostram que os resultados dependem da especificação bayesiana. O painel estratificado cobre diferentes tercis de expressão e variabilidade; ele demonstra **amostragem técnica planejada**, não seleção biológica validada de biomarcadores.
+
+<div class="tcc-warning"><strong>Conclusão sobre bMIND:</strong> boa convergência MCMC significa que a distribuição posterior foi amostrada de forma relativamente estável para os parâmetros inspecionados. Não comprova que a expressão celular inferida é biologicamente verdadeira. O piloto é descritivo e não foi usado para estabelecer os efeitos caso–controle principais.</div>
+
+# Discussão integradora
+
+## Convergência das frações e neurodegeneração
+
+A redução relativa de contribuições neuronais e o aumento de compartimentos gliais/vasculares são biologicamente plausíveis no contexto de neurodegeneração, mas **não equivalem à quantificação de perda celular ou ativação microglial**. Em bulk RNA-seq, diferentes estados de expressão por célula podem produzir alterações semelhantes às mudanças de composição.
+
+A interpretação mais sólida combina: (i) consistência de sinal por doença; (ii) estabilidade frente a algoritmo e referência; (iii) ajuste por covariáveis; (iv) avaliação de tipos raros e agrupamentos; (v) validação independente com outra coorte AD; e (vi) diferenciação entre efeito médio GLS e conjunção direcional.
+
+## Restrições que não devem ser ocultadas
+
+1. Regiões corticais diferentes: AD principal em giro fusiforme versus referência BA10 e validação DLPFC.
+2. Uma coorte principal por doença: generalização limitada e doença/coorte parcialmente confundidas.
+3. Quarenta e quatro controles HD/PD compartilhados: dependência estatística explícita necessária.
+4. Tipos raros e frações zero: estabilidade variável, particularmente em Mic, End, Per e Opc.
+5. Composicionalidade: mudanças relativas em um tipo deslocam as frações dos demais.
+6. Algoritmos compartilham referência: concordância não constitui validação independente.
+7. bMIND exploratório: convergência computacional não implica acurácia biológica.
+8. Resultados científicos históricos congelados: reproduzir os PNGs e auditar os TSVs não equivale a reexecutar todos os algoritmos desde FASTQ.
+
+# Conclusões e recomendações para o TCC
+
+A Fase 02 fornece uma interpretação **composicional** complementar à análise de expressão diferencial. A configuração principal usa dtangle 08e e a coorte AD GSE125583, com ROSMAP como validação. A análise estatística distingue estimativas por doença de uma inferência conjunta que incorpora controles compartilhados e testa, separadamente, direção consistente nas três doenças.
+
+A principal contribuição metodológica é a integração crítica de **identidade amostral, escolha da referência, comparação entre métodos, ajuste estatístico e validação externa**, evitando interpretar frações de RNA como contagens celulares.
+
+O bMIND permanece como exploração técnica e hipótese de continuidade, até validação específica de acurácia e de inferência de expressão gênica por tipo celular.
+
+# Auditoria dos arquivos finais e materiais suplementares
+
+```{r final-audits}
+rpt_audit_summary('results/workflow/final_pipeline_audit.tsv')
+rpt_table('results/phase02/MuSiC/figures/06_figure_audit.tsv','Auditoria MuSiC2',n=20)
+rpt_table('results/phase02/BisqueRNA/figures/07_figure_audit.tsv','Auditoria BisqueRNA',n=25)
+rpt_table('results/phase02/dtangle/figures/08_figure_audit.tsv','Auditoria dtangle',n=28)
+rpt_table('results/phase02/method_comparison/figures/09_figure_audit.tsv','Auditoria de comparação entre métodos',n=12)
+rpt_table('results/phase02/adjusted_models/figures/10_11_figure_audit.tsv','Auditoria de modelos ajustados',n=15)
+rpt_table('results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv','Auditoria da inferência',n=16)
+rpt_table('results/phase02/bMIND_pilot/figures/12_figure_audit.tsv','Auditoria de figuras bMIND',n=16)
+```
+
+**Proveniência:** tabelas originais em `results/deconvolution/` e figuras/auditorias revisadas em `results/phase02/`. O relatório lê resultados já produzidos, sem gerar novos parâmetros estatísticos. Os arquivos completos seguem disponíveis no repositório ou na instalação de dados do projeto.

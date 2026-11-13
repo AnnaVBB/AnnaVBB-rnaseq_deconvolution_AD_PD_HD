@@ -1,401 +1,150 @@
-configfile: "config/config.yaml"
+# Unified workflow for the TCC (2026-11). Run from the repository root.
+# This replaces the OBSOLETE root workflow/Snakefile; all original stage files
+# remain available and runnable individually.
+#
+# Main analysis: phases 01, 01b, 01c + Mathys preparation + frozen-result audits.
+# Not full-from-FASTQ: all methods/adjusted-model historical TSVs are inputs.
+# Optional: phase02_bmind (read-only, never MCMC).
+#
+# The independent modules isolate Python globals such as BASE, SC and STYLE.
+# This avoids accidental shared-namespace corruption via include:.
 
-DATASETS = config.get(
-    "core_datasets",
-    ["GSE53697", "GSE64810", "GSE68719"]
-)
+from snakemake.utils import min_version
+min_version('6.0')
 
-# ============================================================
-# ARQUIVOS ORIGINAIS DOS AUTORES — FASE 01
-# ============================================================
-
-AUTHOR_EXPRESSION = {
-    "GSE53697": "data/raw/GSE53697/GSE53697_RNAseq_AD.txt.gz",
-    "GSE64810": "data/raw/GSE64810/GSE64810_mlhd_DESeq2_norm_counts_adjust.txt.gz",
-    "GSE68719": "data/raw/GSE68719/GSE68719_mlpd_PCG_DESeq2_norm_counts.txt.gz"
-}
-
-SOFT_FILES = {
-    "GSE53697": "data/raw/GSE53697/GSE53697_family.soft.gz",
-    "GSE64810": "data/raw/GSE64810/GSE64810_family.soft.gz",
-    "GSE68719": "data/raw/GSE68719/GSE68719_family.soft.gz"
-}
-
-ANNOT_FILES = {
-    "GSE53697": "data/raw/GSE53697/Human.GRCh38.p13.annot.tsv.gz",
-    "GSE64810": "data/raw/GSE64810/Human.GRCh38.p13.annot.tsv.gz",
-    "GSE68719": "data/raw/GSE68719/Human.GRCh38.p13.annot.tsv.gz"
-}
-
-# ============================================================
-# FUNÇÕES AUXILIARES
-# ============================================================
-def author_expression(wildcards):
-    return AUTHOR_EXPRESSION[wildcards.dataset]
-
-def soft_file(wildcards):
-    return SOFT_FILES[wildcards.dataset]
-
-def annot_file(wildcards):
-    return ANNOT_FILES[wildcards.dataset]
-
-# ALL
+# Main target must be first, before imported rule definitions.
 rule all:
     input:
-        # Auditoria
-        expand(
-            "results/qc/{dataset}_audit_report.txt",
-            dataset=DATASETS
-        ),
+        'results/workflow/final_pipeline_audit.tsv',
+        'results/workflow/final_pipeline_summary.md',
+        'results/reports/01_phase01_complete.html',
+        'results/reports/02_ad_cohort_evaluation.html',
+        'results/reports/03_cellular_deconvolution.html',
+        'results/reports/21_reports_audit.tsv'
 
-        # Metadata final
-        expand(
-            "metadata/{dataset}_metadata.csv",
-            dataset=DATASETS
-        ),
+# Each module keeps its original output paths. No output prefix is applied:
+# file-level dependencies connect stages by their existing artifacts.
+module phase01_mod:
+    snakefile: 'Snakefile_phase01.smk'
+use rule * from phase01_mod as p01_*
 
-        # Matrizes preparadas
-        expand(
-            "data/processed/{dataset}_expression_prepared.csv",
-            dataset=DATASETS
-        ),
+module phase01b_mod:
+    snakefile: 'Snakefile_phase01b.smk'
+use rule * from phase01b_mod as p01b_*
 
-        # DEG
-        expand(
-            "results/01_core_original/{dataset}/deg/deg_all.csv",
-            dataset=DATASETS
-        ),
+module phase01c_mod:
+    snakefile: 'Snakefile_phase01c.smk'
+use rule * from phase01c_mod as p01c_*
 
-        expand(
-            "results/01_core_original/{dataset}/deg/deg_summary.csv",
-            dataset=DATASETS
-        ),
+module phase02_reference_mod:
+    snakefile: 'Snakefile_phase02_reference.smk'
+use rule * from phase02_reference_mod as p02ref_*
 
-        # PCA
-        expand(
-            "results/01_core_original/{dataset}/plots/pca.png",
-            dataset=DATASETS
-        ),
+module phase02_mod:
+    snakefile: 'Snakefile_phase02.smk'
+use rule * from phase02_mod as p02_*
 
-        # Volcano principal
-        expand(
-            "results/01_core_original/{dataset}/plots/volcano_primary.png",
-            dataset=DATASETS
-        ),
+# Relatorios completos independentes dos scripts cientificos; seus dados
+# persistidos sao lidos por R Markdown, sem recalcular estimativas.
+module tcc_reports_mod:
+    snakefile: 'Snakefile_reports.smk'
+use rule * from tcc_reports_mod as rpt_*
 
-        # Volcano artigo
-        expand(
-            "results/01_core_original/{dataset}/plots/volcano_article.png",
-            dataset=DATASETS
-        ),
-
-        # Heatmap variável
-        expand(
-            "results/01_core_original/{dataset}/plots/heatmap_top50_variable.png",
-            dataset=DATASETS
-        ),
-
-        # Enriquecimento
-        expand(
-            "results/01_core_original/{dataset}/enrichment/enrichment_summary.csv",
-            dataset=DATASETS
-        ),
-
-        # Integração
-        "results/01_core_original/intersection/intersection_summary.csv",
-        "results/01_core_original/intersection/integrated_AD_HD_PD.csv",
-        "results/01_core_original/intersection/common_testable_universe.csv",
-        # Plots da integração
-        "results/01_core_original/intersection/plots/primary_deg_patterns.png",
-        "results/01_core_original/intersection/plots/logFC_HD_vs_PD.png",
-        "results/01_core_original/intersection/plots/venn_primary_AD_HD_PD.png",
-        "results/01_core_original/intersection/plots/venn_article_AD_HD_PD.png",
-        
-        # Relatório final da Fase 01
-        "reports/01_core_original.html"
-
-# ============================================================
-# 00 — AUDITORIA
-# ============================================================
-
-rule audit_dataset:
+# -----------------------------------------------------------------------------
+# Stable user targets (use these names, rather than names imported as pXX_*).
+# -----------------------------------------------------------------------------
+rule phase01:
     input:
-        expression=author_expression,
-        soft=soft_file,
-        annot=annot_file
+        'results/phase01/core/visualization/phase01_png_audit.tsv',
+        'results/phase01/core/integration/gene_integration.tsv'
 
-    output:
-        report="results/qc/{dataset}_audit_report.txt"
-
-    shell:
-        """
-        mkdir -p results/qc
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/00_auditoria.R \
-            {wildcards.dataset} \
-            {input.expression} \
-            {input.soft} \
-            {input.annot} \
-            {output.report}
-        """
-
-
-# ============================================================
-# 01 — METADATA
-# ============================================================
-
-rule parse_metadata:
+rule phase01b:
     input:
-        soft=soft_file,
-        expression=author_expression,
-        audit="results/qc/{dataset}_audit_report.txt"
+        'results/phase01/GSE125583/visualization/phase01b_figures_audit.tsv',
+        'results/phase01/GSE125583/deseq2/GSE125583_deseq2_adjusted_results.tsv'
 
-    output:
-        meta="metadata/{dataset}_metadata.csv"
-
-    shell:
-        """
-        mkdir -p metadata
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/01_parse_metadata.R \
-            {wildcards.dataset} \
-            {input.soft} \
-            {input.expression} \
-            {output.meta}
-        """
-
-
-# ============================================================
-# 02a — PREPARAÇÃO AD
-# ============================================================
-
-rule prepare_AD:
+rule phase01c:
     input:
-        expression=AUTHOR_EXPRESSION["GSE53697"],
-        annot=ANNOT_FILES["GSE53697"],
-        meta="metadata/GSE53697_metadata.csv"
+        'results/phase01/ROSMAP/visualization/phase01c_figures_audit.tsv'
 
-    output:
-        prepared="data/processed/GSE53697_expression_prepared.csv"
-
-    shell:
-        """
-        mkdir -p data/processed
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/02a_prepare_AD.R \
-            {input.expression} \
-            {input.annot} \
-            {input.meta} \
-            {output.prepared}
-        """
-
-
-# ============================================================
-# 02b — PREPARAÇÃO HD
-# ============================================================
-
-rule prepare_HD:
+rule phase02_reference:
     input:
-        expression=AUTHOR_EXPRESSION["GSE64810"],
-        annot=ANNOT_FILES["GSE64810"],
-        meta="metadata/GSE64810_metadata.csv"
+        'results/phase02/mathys2019/marker_derivation/04_marker_derivation_status.tsv',
+        'data/reference/mathys2019/phase02_prepared/markers/mathys2019_top300_markers.tsv'
 
-    output:
-        prepared="data/processed/GSE64810_expression_prepared.csv"
-
-    shell:
-        """
-        mkdir -p data/processed
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/02b_prepare_HD_PD.R \
-            GSE64810 \
-            {input.expression} \
-            {input.annot} \
-            {input.meta} \
-            {output.prepared}
-        """
-
-
-# ============================================================
-# 02b — PREPARAÇÃO PD
-# ============================================================
-
-rule prepare_PD:
+rule phase02_main:
     input:
-        expression=AUTHOR_EXPRESSION["GSE68719"],
-        annot=ANNOT_FILES["GSE68719"],
-        meta="metadata/GSE68719_metadata.csv"
+        'results/phase02/bulk_preparation_id_review/05_matrix_parity.tsv',
+        'results/phase02/bulk_preparation_id_review/05_identity_verification.txt',
+        'results/phase02/MuSiC/figures/06_figure_audit.tsv',
+        'results/phase02/BisqueRNA/figures/07_figure_audit.tsv',
+        'results/phase02/dtangle/figures/08_figure_audit.tsv',
+        'results/phase02/method_comparison/figures/09_figure_audit.tsv',
+        'results/phase02/adjusted_models/figures/10_11_figure_audit.tsv',
+        'results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv'
 
-    output:
-        prepared="data/processed/GSE68719_expression_prepared.csv"
-
-    shell:
-        """
-        mkdir -p data/processed
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/02b_prepare_HD_PD.R \
-            GSE68719 \
-            {input.expression} \
-            {input.annot} \
-            {input.meta} \
-            {output.prepared}
-        """
-
-# ============================================================
-# 03 — QC + PCA + DEG
-# ============================================================
-rule exploratory_deg:
+# Auditoria HTML: reporta aviso sobre seções sem dados opcionais, sem recalculo.
+rule audit_reports_html:
     input:
-        expression="data/processed/{dataset}_expression_prepared.csv",
-        meta="metadata/{dataset}_metadata.csv"
-
+        r1='results/reports/01_phase01_complete.html',
+        r2='results/reports/02_ad_cohort_evaluation.html',
+        r3='results/reports/03_cellular_deconvolution.html',
+        checker='scripts/maintenance/21_validate_reports.py'
     output:
-        deg_all="results/01_core_original/{dataset}/deg/deg_all.csv",
-        deg_primary="results/01_core_original/{dataset}/deg/deg_significant_primary.csv",
-        deg_article="results/01_core_original/{dataset}/deg/deg_significant_article.csv",
-        deg_summary="results/01_core_original/{dataset}/deg/deg_summary.csv",
-
-        pca_coordinates="results/01_core_original/{dataset}/plots/pca_coordinates.csv",
-        pca="results/01_core_original/{dataset}/plots/pca.png",
-        distribution="results/01_core_original/{dataset}/plots/expression_distribution.png",
-        volcano_primary="results/01_core_original/{dataset}/plots/volcano_primary.png",
-        volcano_article="results/01_core_original/{dataset}/plots/volcano_article.png",
-        heatmap_variable="results/01_core_original/{dataset}/plots/heatmap_top50_variable.png"
-
+        'results/reports/21_reports_audit.tsv'
+    log:
+        'logs/reports/21_reports_audit.log'
     shell:
-        """
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/03_exploratory_deg.R \
-            {wildcards.dataset} \
-            {input.expression} \
-            {input.meta} \
-            results/01_core_original/{wildcards.dataset}
-        """
+        'mkdir -p logs/reports && python3 {input.checker:q} > {log:q} 2>&1 && test -s {output:q}'
 
-
-# ============================================================
-# 04 — GO BP + KEGG
-# ============================================================
-
-rule pathway_enrichment:
+# Os tres relatorios sao alvos individuais e agrupados.
+rule reports_phase01:
     input:
-        deg="results/01_core_original/{dataset}/deg/deg_all.csv"
+        'results/reports/01_phase01_complete.html'
 
-    output:
-        summary="results/01_core_original/{dataset}/enrichment/enrichment_summary.csv"
-
-    shell:
-        """
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/04_pathway_enrichment.R \
-            {wildcards.dataset} \
-            {input.deg} \
-            results/01_core_original/{wildcards.dataset}/enrichment
-        """
-
-
-# ============================================================
-# 05 — INTEGRAÇÃO TRANSDIAGNÓSTICA
-# ============================================================
-
-rule intersection_analysis:
+rule reports_cohort_ad:
     input:
-        ad="results/01_core_original/GSE53697/deg/deg_all.csv",
-        hd="results/01_core_original/GSE64810/deg/deg_all.csv",
-        pd="results/01_core_original/GSE68719/deg/deg_all.csv"
+        'results/reports/02_ad_cohort_evaluation.html'
 
-    output:
-        integrated="results/01_core_original/intersection/integrated_AD_HD_PD.csv",
-        common="results/01_core_original/intersection/common_testable_universe.csv",
-        summary="results/01_core_original/intersection/intersection_summary.csv",
-
-        primary_patterns="results/01_core_original/intersection/primary_pattern_summary.csv",
-        article_patterns="results/01_core_original/intersection/article_pattern_summary.csv",
-        directional_patterns="results/01_core_original/intersection/directional_pattern_summary.csv",
-
-        shared_hd_pd="results/01_core_original/intersection/shared_primary_HD_PD.csv",
-        shared_same="results/01_core_original/intersection/shared_primary_HD_PD_same_direction.csv",
-        shared_opposite="results/01_core_original/intersection/shared_primary_HD_PD_opposite_direction.csv",
-
-        concordant="results/01_core_original/intersection/directionally_concordant_AD_HD_PD.csv",
-
-        correlations="results/01_core_original/intersection/logFC_spearman_correlations.csv",
-
-        patterns_plot="results/01_core_original/intersection/plots/primary_deg_patterns.png",
-        scatter_plot="results/01_core_original/intersection/plots/logFC_HD_vs_PD.png",
-        venn_primary="results/01_core_original/intersection/plots/venn_primary_AD_HD_PD.png",
-        venn_article="results/01_core_original/intersection/plots/venn_article_AD_HD_PD.png"
-
-    shell:
-        """
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript scripts/05_intersection_analysis.R \
-            {input.ad} \
-            {input.hd} \
-            {input.pd} \
-            results/01_core_original/intersection
-        """
-
-# ============================================================
-# 06 — RELATÓRIO DA FASE 01
-# ============================================================
-rule report_core_original:
+rule reports_phase02:
     input:
-        rmd="scripts/reports/01_core_original.Rmd",
+        'results/reports/03_cellular_deconvolution.html'
 
-        # Resultados DEG
-        deg_ad="results/01_core_original/GSE53697/deg/deg_all.csv",
-        deg_hd="results/01_core_original/GSE64810/deg/deg_all.csv",
-        deg_pd="results/01_core_original/GSE68719/deg/deg_all.csv",
+rule reports:
+    input:
+        'results/reports/01_phase01_complete.html',
+        'results/reports/02_ad_cohort_evaluation.html',
+        'results/reports/03_cellular_deconvolution.html',
+        'results/reports/21_reports_audit.tsv'
 
-        # PCA
-        pca_ad="results/01_core_original/GSE53697/plots/pca.png",
-        pca_hd="results/01_core_original/GSE64810/plots/pca.png",
-        pca_pd="results/01_core_original/GSE68719/plots/pca.png",
+# Exploratory bMIND is not a dependency of `all` and never runs MCMC.
+rule phase02_bmind:
+    input:
+        'results/phase02/bMIND_pilot/diagnostics/12_mcmc_by_stage_component.tsv',
+        'results/phase02/bMIND_pilot/figures/12_figure_audit.tsv'
 
-        # Volcano principal
-        volcano_primary_ad="results/01_core_original/GSE53697/plots/volcano_primary.png",
-        volcano_primary_hd="results/01_core_original/GSE64810/plots/volcano_primary.png",
-        volcano_primary_pd="results/01_core_original/GSE68719/plots/volcano_primary.png",
-
-        # Volcano comparativo
-        volcano_article_ad="results/01_core_original/GSE53697/plots/volcano_article.png",
-        volcano_article_hd="results/01_core_original/GSE64810/plots/volcano_article.png",
-        volcano_article_pd="results/01_core_original/GSE68719/plots/volcano_article.png",
-
-        # Heatmaps principais disponíveis
-        heatmap_hd="results/01_core_original/GSE64810/plots/heatmap_top50_primary.png",
-        heatmap_pd="results/01_core_original/GSE68719/plots/heatmap_top50_primary.png",
-
-        # Enriquecimento
-        enrichment_hd="results/01_core_original/GSE64810/enrichment/enrichment_summary.csv",
-        enrichment_pd="results/01_core_original/GSE68719/enrichment/enrichment_summary.csv",
-
-        # Integração
-        intersection="results/01_core_original/intersection/intersection_summary.csv",
-        integrated="results/01_core_original/intersection/integrated_AD_HD_PD.csv",
-        common="results/01_core_original/intersection/common_testable_universe.csv",
-        venn_primary="results/01_core_original/intersection/plots/venn_primary_AD_HD_PD.png",
-        venn_article="results/01_core_original/intersection/plots/venn_article_AD_HD_PD.png",
-        scatter="results/01_core_original/intersection/plots/logFC_HD_vs_PD.png"
-
+rule audit_global_pipeline:
+    input:
+        p01='results/phase01/core/visualization/phase01_png_audit.tsv',
+        p01b='results/phase01/GSE125583/visualization/phase01b_figures_audit.tsv',
+        p01c='results/phase01/ROSMAP/visualization/phase01c_figures_audit.tsv',
+        mathys='results/phase02/mathys2019/marker_derivation/04_marker_derivation_status.tsv',
+        identity='results/phase02/bulk_preparation_id_review/05_identity_verification.txt',
+        parity='results/phase02/bulk_preparation_id_review/05_matrix_parity.tsv',
+        music='results/phase02/MuSiC/figures/06_figure_audit.tsv',
+        bisque='results/phase02/BisqueRNA/figures/07_figure_audit.tsv',
+        dtangle='results/phase02/dtangle/figures/08_figure_audit.tsv',
+        methods='results/phase02/method_comparison/figures/09_figure_audit.tsv',
+        provenance='results/phase02/method_comparison/09_dtangle_primary_provenance.tsv',
+        models='results/phase02/adjusted_models/figures/10_11_figure_audit.tsv',
+        inference='results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv',
+        verify='scripts/maintenance/20_audit_global_workflow.py'
     output:
-        html="reports/01_core_original.html"
-
+        audit='results/workflow/final_pipeline_audit.tsv',
+        summary='results/workflow/final_pipeline_summary.md'
+    log:
+        'logs/workflow/final_pipeline_audit.log'
     shell:
-        """
-        mkdir -p reports
-
-        RENV_CONFIG_AUTO_LOAD=false \
-        Rscript -e "rmarkdown::render(
-            'scripts/reports/01_core_original.Rmd',
-            output_file = '01_core_original.html',
-            output_dir = 'reports',
-            knit_root_dir = getwd()
-        )"
-        """
+        'mkdir -p logs/workflow && '
+        'python3 {input.verify:q} --output-audit {output.audit:q} '
+        '--output-summary {output.summary:q} > {log:q} 2>&1'

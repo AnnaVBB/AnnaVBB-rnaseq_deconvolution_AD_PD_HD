@@ -95,6 +95,7 @@ rule differential_expression_GSE125583:
         gene_master = BASE + '/harmonization/gene_master_GSE125583_HD_PD.tsv'
     output:
         results = BASE + '/deseq2/GSE125583_deseq2_results.tsv',
+        adjusted = BASE + '/deseq2/GSE125583_deseq2_adjusted_results.tsv',
         summary = BASE + '/deseq2/deseq2_summary_GSE125583.tsv',
         ma_pdf = F + '/deseq2/MA_GSE125583.pdf',
         volcano_pdf = F + '/deseq2/volcano_GSE125583.pdf'
@@ -144,6 +145,8 @@ rule audit_phase01b_figures:
         script = 'scripts/visualization/99_validate_phase01b_outputs.py'
     output:
         BASE + '/visualization/phase01b_figures_audit.tsv'
+    params:
+        root=BASE
     log: 'logs/phase01b/99_figure_audit.log'
     shell:
-        'mkdir -p logs/phase01b && python3 {input.script} --root {BASE} --output {output} > {log} 2>&1'
+        'mkdir -p logs/phase01b && python3 {input.script} --root {params.root} --output {output} > {log} 2>&1'

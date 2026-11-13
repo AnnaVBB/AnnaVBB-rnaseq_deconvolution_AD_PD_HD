@@ -1,0 +1,210 @@
+---
+title: "01 | Reprodução do núcleo transcriptômico"
+subtitle: "Alzheimer · Huntington · Parkinson | resultados, interpretação e limitações"
+author: "TCC — análise transcriptômica comparativa"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+params:
+  project_root: "."
+output:
+  html_document:
+    toc: true
+    toc_float: {collapsed: false, smooth_scroll: true}
+    number_sections: true
+    code_folding: hide
+    self_contained: true
+    df_print: kable
+    css: assets/tcc-report.css
+    fig_caption: true
+lang: pt-BR
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE,results='asis',fig.align='center')
+root <- normalizePath(params$project_root,mustWork=TRUE)
+knitr::opts_knit$set(root.dir=root)
+source(file.path(root,'scripts/reports/00_report_helpers.R'),local=TRUE)
+rpt_required(c('results/phase01/core/visualization/phase01_png_audit.tsv',
+               'results/phase01/core/deseq2/deseq2_summary.tsv',
+               'results/phase01/core/integration/gene_integration.tsv'))
+```
+
+<div class="tcc-hero">
+<div class="tcc-meta">Relatório de resultados · Fase 01 completa · Núcleo original</div>
+**Pergunta:** quais alterações transcriptômicas se repetem entre Alzheimer (AD), Huntington (HD) e Parkinson (PD), quando analisadas em dados bulk de córtex humano?
+<div class="tcc-legend"><span class="tcc-chip ad">Alzheimer · #7B2CBF</span><span class="tcc-chip hd">Huntington · #277DA1</span><span class="tcc-chip pd">Parkinson · #E75480</span></div>
+O objetivo desta etapa é estabelecer a base de comparação com o estudo de referência. A escolha definitiva da coorte de Alzheimer é tratada no **Relatório 02**; a deconvolução celular, no **Relatório 03**.
+</div>
+
+# Síntese executiva
+
+A reprodução inicial utiliza as coortes **GSE53697 (AD), GSE64810 (HD) e GSE68719 (PD)**. Os resultados permitem verificar qualidade das matrizes, expressão diferencial e convergências entre doenças. A coorte GSE53697 tem capacidade estatística limitada; por isso, os resultados de AD deste relatório **não são usados automaticamente como a inferência principal do TCC**.
+
+<div class="tcc-interpretation"><strong>Como interpretar:</strong> a interseção de genes ou vias entre doenças indica convergência transcriptômica na mistura tecidual. Não demonstra, sozinha, alterações intrínsecas em uma população celular específica, nem prova uma resposta biológica no mesmo sentido em todas as doenças.</div>
+
+```{r audit}
+rpt_audit_summary('results/workflow/final_pipeline_audit.tsv')
+```
+
+# Desenho analítico e metodologia resumida
+
+## Coortes e dados de entrada
+
+| Doença | Coorte | Papel nesta fase | Consideração |
+|:---|:---|:---|:---|
+| <span class="tcc-chip ad">AD</span> | GSE53697 | Coorte da reprodução original | Baixo poder para a análise diferencial com FDR |
+| <span class="tcc-chip hd">HD</span> | GSE64810 | Núcleo transdiagnóstico | Controles compartilhados com PD requerem atenção |
+| <span class="tcc-chip pd">PD</span> | GSE68719 | Núcleo transdiagnóstico | Alguns controles são os mesmos do HD |
+
+Foram utilizadas as matrizes de contagens fornecidas pelos estudos. Os procedimentos incluíram auditoria de identificadores e amostras, harmonização por GeneID, pré-filtragem, controle de qualidade, transformação para PCA, análise de expressão diferencial por DESeq2, enriquecimento funcional (ORA/GSEA) e integração gene a gene dos três grupos.
+
+**Critérios de interpretação:** diferenciar genes com `p < 0,05` dos que passam por FDR; observar o tamanho do efeito (`log2FC`); comparar apenas genes presentes nos universos testáveis pertinentes. A análise nominal serve para **reproduzir comparações históricas**, não para substituir a análise principal ajustada por múltiplos testes.
+
+## Auditoria e universo gênico
+
+```{r universe-tables}
+rpt_table('results/phase01/core/audit/00_gene_universe_audit.tsv', 'Auditoria do universo gênico', n=16)
+rpt_table('results/phase01/core/harmonization/gene_master.tsv', 'Estrutura do universo harmonizado (amostra)',n=8)
+```
+
+**Interpretação:** a presença de um gene em uma coorte não implica que ele tenha sido testado com poder semelhante nas demais. As interseções devem ser calculadas sobre um universo de genes comparáveis, sobretudo ao avaliar concordância e sobreposição de listas.
+
+## Qualidade global e indicadores de expressão diferencial
+
+```{r de-summary}
+rpt_de_summary(c(AD='results/phase01/core/deseq2/AD_deseq2_results.tsv',
+                 HD='results/phase01/core/deseq2/HD_deseq2_results.tsv',
+                 PD='results/phase01/core/deseq2/PD_deseq2_results.tsv'))
+rpt_table('results/phase01/core/deseq2/deseq2_summary.tsv','Resumo gerado pelo pipeline original',n=18)
+```
+
+A quantidade de genes nominalmente significativos não é diretamente comparável à quantidade de genes com FDR significativo. A primeira tende a ser mais permissiva; a segunda controla descobertas falsas no conjunto de testes e depende também de tamanho amostral, dispersão e cobertura gênica.
+
+# Alzheimer — GSE53697
+
+## Controle de qualidade, PCA e distribuição das amostras
+
+```{r ad-qc}
+rpt_gallery('results/phase01/core/figures/AD',regex='PCA|library|qc|sample',n=5)
+```
+
+**Interpretação:** a separação de grupos na PCA é descritiva e deve ser confrontada com variáveis técnicas, tamanho de biblioteca e heterogeneidade entre amostras. A ausência de agrupamento nítido não equivale à ausência de alterações de expressão.
+
+## Expressão diferencial e distribuição de efeitos
+
+```{r ad-de}
+rpt_gallery('results/phase01/core/figures/AD',regex='MA|volcano|heatmap',n=7)
+rpt_table('results/phase01/core/deseq2/AD_deseq2_results.tsv','Resultados de expressão diferencial — primeiras linhas',
+          columns=c('GeneID','GeneSymbol','symbol','baseMean','log2FoldChange','pvalue','padj'),n=12)
+```
+
+<div class="tcc-interpretation"><strong>Leitura científica:</strong> o GSE53697 foi mantido na reprodução original, mas sua baixa potência e ausência de genes significativos após FDR nos testes principais limitam conclusões robustas sobre AD. Uma comparação com coortes alternativas é necessária antes de extrapolar resultados AD–HD–PD.</div>
+
+## ORA e GSEA: interpretação funcional
+
+```{r ad-enrichment}
+rpt_gallery('results/phase01/core/figures/AD',regex='GSEA|ORA|GO|KEGG|enrich',n=7)
+```
+
+Um termo enriquecido deve ser interpretado conforme direção da estatística de ranqueamento, tamanho do conjunto e correção por múltiplos testes. Termos de resposta imune, glia ou neurônios não permitem atribuição automática a um tipo celular específico apenas com bulk RNA-seq.
+
+# Huntington — GSE64810
+
+## PCA e qualidade
+
+```{r hd-qc}
+rpt_gallery('results/phase01/core/figures/HD',regex='PCA|library|qc',n=5)
+```
+
+**Interpretação:** a análise gráfica ajuda a identificar dispersão entre amostras e possíveis outliers. A presença de alterações nos principais componentes não demonstra causalidade da doença sem avaliar fatores de confusão.
+
+## Expressão diferencial
+
+```{r hd-de}
+rpt_gallery('results/phase01/core/figures/HD',regex='MA|volcano|heatmap',n=7)
+rpt_table('results/phase01/core/deseq2/HD_deseq2_results.tsv','Efeitos gênicos HD (amostra da tabela)',
+          columns=c('GeneID','GeneSymbol','symbol','baseMean','log2FoldChange','pvalue','padj'),n=12)
+```
+
+A análise diferencia **a quantidade de genes sinalizados** da **magnitude e direção dos efeitos**. A comparação com AD e PD deve ser feita por GeneID e log2FC, não pela união de símbolos gênicos sem harmonização.
+
+## Sinais funcionais
+
+```{r hd-gsea}
+rpt_gallery('results/phase01/core/figures/HD',regex='GSEA|ORA|GO|KEGG|enrich',n=7)
+```
+
+Os resultados funcionais devem ser articulados com a composição celular posteriormente estimada. Mudanças de expressão em genes associados a oligodendrócitos ou micróglia podem surgir tanto de mudanças de abundância relativa quanto de regulação específica dessas populações.
+
+# Parkinson — GSE68719
+
+## PCA e qualidade
+
+```{r pd-qc}
+rpt_gallery('results/phase01/core/figures/PD',regex='PCA|library|qc',n=5)
+```
+
+## Expressão diferencial
+
+```{r pd-de}
+rpt_gallery('results/phase01/core/figures/PD',regex='MA|volcano|heatmap',n=7)
+rpt_table('results/phase01/core/deseq2/PD_deseq2_results.tsv','Efeitos gênicos PD (amostra da tabela)',
+          columns=c('GeneID','GeneSymbol','symbol','baseMean','log2FoldChange','pvalue','padj'),n=12)
+```
+
+**Interpretação:** os efeitos de PD devem ser discutidos também em termos de região cortical amostrada e heterogeneidade de tecidos, sem igualar automaticamente alterações de córtex às de estruturas classicamente vulneráveis na doença.
+
+## Enriquecimento funcional
+
+```{r pd-gsea}
+rpt_gallery('results/phase01/core/figures/PD',regex='GSEA|ORA|GO|KEGG|enrich',n=7)
+```
+
+# Integração transdiagnóstica do núcleo original
+
+## Interseção de genes: três critérios, três perguntas
+
+Os gráficos de interseção mostram resultados diferentes conforme o universo testável e o limiar estatístico. É fundamental manter separadas a análise principal corrigida por FDR, a análise de sensibilidade e a reprodução nominal dos critérios do artigo original.
+
+```{r venn}
+rpt_gallery('results/phase01/core/figures/integration',regex='venn|pattern|shared',n=9)
+rpt_table('results/phase01/core/integration/gene_integration.tsv','Integração gene a gene (amostra)',n=14)
+```
+
+## Genes compartilhados e direções de expressão
+
+Na comparação nominal original foram identificados oito símbolos na interseção tripla: **MMRN1, CLEC4E, H19, MMP9, CD177, S100A8, S100A9 e SLPI**. A análise anterior registrou direções opostas para AD e as outras duas doenças nesses genes; essa informação deve ser lida no contexto do *critério nominal*, não como evidência de uma assinatura molecular universal na mesma direção.
+
+<div class="tcc-warning"><strong>Não confundir:</strong> gene compartilhado significa gene identificado nas três listas; concordância de direção exige que os efeitos tenham o mesmo sinal. Além disso, associações com neuroinflamação não provam origem microglial sem resolução celular.</div>
+
+## Correlações de log2FC entre doenças
+
+```{r integration-effects}
+rpt_gallery('results/phase01/core/figures/integration',regex='log2FC|spearman|correl|pairwise|heatmap',n=9)
+```
+
+Correlações gene a gene devem ser interpretadas usando conjuntos de genes comuns e, quando possível, coeficientes de Spearman com transparência sobre os filtros. A correlação HD–PD merece cautela adicional, pois os estudos incluem controles relacionados à mesma amostragem original.
+
+## Integração funcional
+
+```{r integration-pathways}
+rpt_table('results/phase01/core/enrichment/enrichment_summary.tsv','Resumo de enriquecimento funcional',n=22)
+rpt_gallery('results/phase01/core/figures/integration',regex='GSEA|GO|KEGG|functional|pathway',n=7)
+```
+
+# Limitações e consequências para a próxima fase
+
+1. **Heterogeneidade anatômica e amostral:** as coortes não representam amostras permutáveis de uma única população.
+2. **Poder estatístico reduzido em AD original:** dificulta inferir ausência de efeito a partir de resultados não significativos.
+3. **Controles HD–PD compartilhados:** comprometem hipóteses de independência em comparações e inferências transdiagnósticas.
+4. **Bulk RNA-seq não separa composição e expressão intrínseca:** motiva deconvolução com referência snRNA-seq.
+5. **Limites da sobreposição de DEGs:** interseções nominais dependem fortemente de limiares e do universo de teste.
+
+<div class="tcc-interpretation"><strong>Conclusão da Fase 01:</strong> a reprodução oferece uma base de auditoria e comparação com a literatura, mas a avaliação de uma coorte AD mais informativa é necessária. O **Relatório 02** documenta a escolha entre GSE125583 e ROSMAP; o **Relatório 03** considera as mudanças relativas na contribuição de RNA de oito tipos celulares e sua inferência conjunta.</div>
+
+# Rastreabilidade e material complementar
+
+```{r audit-detail}
+rpt_table('results/phase01/core/visualization/phase01_png_audit.tsv','Auditoria de figuras (600 dpi e PDF)',n=35)
+```
+
+**Fonte de dados:** diretório `results/phase01/core/` e respectivos scripts `scripts/phase01/`. O relatório lê saídas persistidas, sem repetir DESeq2 nem gerar novas estimativas.

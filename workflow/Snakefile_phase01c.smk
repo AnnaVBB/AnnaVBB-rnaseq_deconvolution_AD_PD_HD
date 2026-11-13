@@ -157,7 +157,9 @@ rule audit_phase01c_figures:
         script = 'scripts/visualization/99_validate_phase01c_outputs.py'
     output:
         BASE + '/visualization/phase01c_figures_audit.tsv'
+    params:
+        root=BASE
     log: 'logs/phase01c/99_figure_audit.log'
     shell:
-        'mkdir -p logs/phase01c && python3 {input.script} --root {BASE} --output {output} > {log} 2>&1 '
+        'mkdir -p logs/phase01c && python3 {input.script} --root {params.root} --output {output} > {log} 2>&1 '
         '&& test -s {output}'
