@@ -47,3 +47,6 @@ Thumbs.db
 
 # Matrizes brutas do ROSMAP
 /data/raw/ROSMAP/
+
+# Backups compactados locais
+/backups/*.tar.gz
