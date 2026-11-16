@@ -281,8 +281,8 @@ if (length(results)) {
     geom_col(width=.65) + facet_wrap(~dataset, nrow=2) +
     scale_y_continuous(limits=c(0,100), expand=expansion(mult=c(0,.06))) +
     labs(title="dtangle: sensibilidade da estimativa End + Per",
-         subtitle="Quatro condicoes metodologicas; nenhuma constitui validacao externa",
-         x="Configuracao", y="End + Per estimado (%)") +
+         subtitle="Quatro condições metodológicas; nenhuma constitui validação externa",
+         x="Configuração", y="End + Per estimado (%)") +
     theme_minimal(base_size=12) +
     theme(axis.text.x=element_text(angle=30,hjust=1), legend.position="none")
   tryCatch(ggsave(file.path(OUT, "08c_vascular_by_condition.png"), p,

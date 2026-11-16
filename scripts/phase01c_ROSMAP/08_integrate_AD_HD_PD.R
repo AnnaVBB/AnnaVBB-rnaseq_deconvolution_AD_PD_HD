@@ -1722,25 +1722,25 @@ run_candidate <- function(candidate, validation_id) {
     w <- copy(validation_genes[
       is.finite(log2FC_AD) & is.finite(get(lfc_nm))])
     w[, class := fifelse(get(dir_nm) == TRUE & get(primary_nm) == TRUE,
-                         "Mesma direcao + DEG validacao",
-                         fifelse(get(dir_nm) == TRUE, "Mesma direcao",
-                                 "Direcao oposta"))]
+                         "Mesma direção + DEG validação",
+                         fifelse(get(dir_nm) == TRUE, "Mesma direção",
+                                 "Direção oposta"))]
     p <- ggplot(w, aes(x = log2FC_AD, y = .data[[lfc_nm]], color = class)) +
       geom_hline(yintercept = 0, linewidth = 0.3) +
       geom_vline(xintercept = 0, linewidth = 0.3) +
       geom_abline(slope = 1, intercept = 0, linetype = 2) +
       geom_point(alpha = 0.75, size = 2) +
       scale_color_manual(values = c(
-        "Direcao oposta" = "#E76F51",
-        "Mesma direcao" = "#2A9D8F",
-        "Mesma direcao + DEG validacao" = "#457B9D"), drop = FALSE) +
-      labs(title = paste0("Validacao externa AD: ", candidate, " -> ", validation_id),
+        "Direção oposta" = "#E76F51",
+        "Mesma direção" = "#2A9D8F",
+        "Mesma direção + DEG validação" = "#457B9D"), drop = FALSE) +
+      labs(title = paste0("Validação externa AD: ", candidate, " -> ", validation_id),
            subtitle = paste0("Modelo ", model, " | Spearman rho = ",
                              fmt_num(safe_cor(w$log2FC_AD, w[[lfc_nm]]), 3),
                              " | n = ", nrow(w)),
            x = paste0("log2FC AD - ", candidate),
            y = paste0("log2FC AD - ", validation_id, " (", model, ")"),
-           color = "Concordancia") +
+           color = "Concordância") +
       theme_bw(base_size = 12) +
       theme(plot.background = element_rect(fill = "white", color = NA))
     tcc_ggsave(file.path(plot_dir, paste0(validation_id,

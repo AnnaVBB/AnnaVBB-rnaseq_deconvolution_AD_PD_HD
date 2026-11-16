@@ -330,8 +330,8 @@ if (length(summary_rows) && requireNamespace("ggplot2",quietly=TRUE)) {
       ggplot2::theme(axis.text.x=ggplot2::element_text(angle=35,hjust=1),
                      plot.margin=ggplot2::margin(15,18,18,15))+
       ggplot2::labs(title="08e: dtangle com todos os genes e 100 marcadores/tipo",
-                   subtitle="Duas definicoes auditaveis de perfil medio por tipo",
-                   x="Coorte",y="Proporcao media estimada (%)",fill="Referencia")
+                   subtitle="Duas definicoes auditaveis de perfil médio por tipo",
+                   x="Coorte",y="Proporção média estimada (%)",fill="Referência")
     ggplot2::ggsave(file.path(OUTPUT_ROOT,"plots","08e_means_by_reference_mode.png"),
                     g,width=13,height=6.5,dpi=170)
   },error=function(e) warning("Falha apenas ao gerar figura: ",conditionMessage(e)))

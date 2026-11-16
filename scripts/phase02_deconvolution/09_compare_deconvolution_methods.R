@@ -742,9 +742,9 @@ p <- ggplot(q, aes(x = cell_type, y = method, fill = value)) +
   geom_text(aes(label = sprintf("%.0f", value)), size = 3) +
   facet_wrap(~dataset, ncol = 2) +
   scale_fill_gradient(low = "#F8FAFC", high = "#9B2C2C", limits = c(0,100)) +
-  labs(title = "Proporcoes exatamente zero por metodo e coorte",
-       subtitle = "Valores em % de amostras; zeros nao provam ausencia biologica",
-       x = "Tipo celular", y = "Metodo", fill = "% zeros") + base_theme()
+  labs(title = "Proporções exatamente zero por método e coorte",
+       subtitle = "Valores em % de amostras; zeros não provam ausência biológica",
+       x = "Tipo celular", y = "Método", fill = "% zeros") + base_theme()
 save_plot(p, "09_01_heatmap_zeros.png", 15, 9)
 
 # 11.2 Variabilidade (SD, pp) por metodo/coorte/tipo.
@@ -753,9 +753,9 @@ p <- ggplot(q, aes(x = cell_type, y = method, fill = sd_pp)) +
   geom_text(aes(label = sprintf("%.1f", sd_pp)), size = 3) +
   facet_wrap(~dataset, ncol = 2) +
   scale_fill_gradient(low = "#F8FAFC", high = "#176B73") +
-  labs(title = "Variabilidade entre individuos",
-       subtitle = "Desvio-padrao das proporcoes em pontos percentuais",
-       x = "Tipo celular", y = "Metodo", fill = "SD (pp)") + base_theme()
+  labs(title = "Variabilidade entre indivíduos",
+       subtitle = "Desvio-padrão das proporções em pontos percentuais",
+       x = "Tipo celular", y = "Método", fill = "SD (pp)") + base_theme()
 save_plot(p, "09_02_heatmap_sd.png", 15, 9)
 
 # 11.3 Barras de composicao (media por grupo); nunca apaga ou renormaliza.
@@ -778,9 +778,9 @@ p <- ggplot(comp, aes(x = sample_label, y = mean_pct, fill = cell_type)) +
   scale_y_continuous(breaks = seq(0, 100, 25),
                      expand = expansion(mult = c(0, 0.02))) +
   coord_cartesian(ylim = c(0, 100)) +
-  labs(title = "Composicao relativa media por grupo",
-       subtitle = "Descritivo: metodos diferentes nao sao escalas biologicas equivalentes",
-       x = NULL, y = "Contribuicao estimada (%)", fill = "Tipo") +
+  labs(title = "Composição relativa média por grupo",
+       subtitle = "Descritivo: métodos diferentes não são escalas biológicas equivalentes",
+       x = NULL, y = "Contribuição estimada (%)", fill = "Tipo") +
   base_theme() + theme(axis.text.x = element_text(angle = 30, hjust = 1))
 assert_plot_stack_100(p, nrow(comp), nrow(check_comp), "09_03_composicao_media")
 save_plot(p, "09_03_composicao_media.png", 17, 12)
@@ -834,9 +834,9 @@ p100 <- ggplot(comp_100, aes(x = group_label, y = mean_pct, fill = cell_type)) +
                      labels = function(x) paste0(x, "%"),
                      expand = expansion(mult = c(0, 0))) +
   coord_cartesian(ylim = c(0, 100), expand = FALSE) +
-  labs(title = "Composicao celular estimada — controles e casos",
-       subtitle = "Medias por amostra; comparacao descritiva entre coortes e metodos",
-       x = NULL, y = "Contribuicao relativa media estimada (%)",
+  labs(title = "Composição celular estimada — controles e casos",
+       subtitle = "Médias por amostra; comparação descritiva entre coortes e métodos",
+       x = NULL, y = "Contribuição relativa média estimada (%)",
        fill = "Tipo celular",
        caption = paste0(
          "Cada barra soma 100%; coortes de AD apresentadas separadamente. ",
@@ -883,9 +883,9 @@ for (ds in DATASETS) {
     scale_color_manual(values = COL_METHOD, drop = FALSE, guide = "none") +
     scale_y_continuous(expand = expansion(mult = c(.12, .18))) +
     coord_cartesian(clip = "off") +
-    labs(title = paste("Estimativas por metodo e grupo —", ds),
-         subtitle = "Cada tipo tem sua escala Y, compartilhada entre grupos e metodos daquele painel",
-         x = "Grupo", y = "Proporcao (%)", fill = "Metodo") + base_theme()
+    labs(title = paste("Estimativas por método e grupo —", ds),
+         subtitle = "Cada tipo tem sua escala Y, compartilhada entre grupos e métodos daquele painel",
+         x = "Grupo", y = "Proporção (%)", fill = "Método") + base_theme()
   save_plot(p, paste0("09_04_boxplots_", ds, ".png"), 18, 10.5)
 }
 
@@ -899,8 +899,8 @@ p <- ggplot(h, aes(x = cell_type, y = pair, fill = spearman)) +
   facet_wrap(~dataset, ncol = 2) +
   scale_fill_gradient2(low = "#A93A46", mid = "#F4F5F7", high = "#19796C",
                        midpoint = 0, limits = c(-1,1), na.value = "#D5D5D5") +
-  labs(title = "Correlacao de Spearman entre metodos",
-       subtitle = "NA = variabilidade insuficiente; correlacao alta nao valida exatidao",
+  labs(title = "Correlação de Spearman entre métodos",
+       subtitle = "NA = variabilidade insuficiente; correlação alta não valida exatidão",
        x = "Tipo celular", y = NULL, fill = "Spearman") + base_theme()
 save_plot(p, "09_05_spearman_metodos.png", 15, 9)
 
@@ -908,9 +908,9 @@ save_plot(p, "09_05_spearman_metodos.png", 15, 9)
 p <- ggplot(h, aes(x = cell_type, y = mae_pp, fill = pair)) +
   geom_col(position = position_dodge(width = .8), width = .7) +
   facet_wrap(~dataset, ncol = 2) +
-  labs(title = "Distancia media absoluta entre estimativas",
-       subtitle = "Mesmo paciente e tipo celular; MAE entre metodos (nao versus verdade)",
-       x = "Tipo", y = "Diferenca absoluta media (pp)", fill = "Par") +
+  labs(title = "Distância média absoluta entre estimativas",
+       subtitle = "Mesmo paciente e tipo celular; MAE entre métodos (não versus verdade)",
+       x = "Tipo", y = "Diferença absoluta média (pp)", fill = "Par") +
   base_theme() + theme(axis.text.x = element_text(angle = 30, hjust = 1))
 save_plot(p, "09_06_distancia_entre_metodos.png", 16, 9)
 
@@ -949,10 +949,10 @@ p <- ggplot(e, aes(x = cell_type, y = delta_mean_pp, color = method)) +
   facet_wrap(~dataset, ncol = 2, scales = "free_y") +
   scale_color_manual(values = COL_METHOD) +
   scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 4),
-                     labels = c(`FALSE` = "Sem alerta simples", `TRUE` = "Alerta tecnico")) +
-  labs(title = "Mudanca media casos - controles",
-       subtitle = "IC bootstrap 95% nao ajustado; nao inferir quantidade absoluta de celulas",
-       x = "Tipo celular", y = "Diferenca relativa (pp)", color = "Metodo", shape = "QC") +
+                     labels = c(`FALSE` = "Sem alerta simples", `TRUE` = "Alerta técnico")) +
+  labs(title = "Mudança média casos - controles",
+       subtitle = "IC bootstrap 95% não ajustado; não inferir quantidade absoluta de células",
+       x = "Tipo celular", y = "Diferença relativa (pp)", color = "Método", shape = "QC") +
   base_theme()
 save_plot(p, "09_07_case_control_delta_bootstrap.png", 17, 10)
 
@@ -964,7 +964,7 @@ p <- ggplot(s, aes(x = cell_type, y = mean_abs_delta_pp, fill = cell_type)) +
   scale_fill_manual(values = COL_CELL, guide = "none") +
   labs(title = "Sensibilidade a forma de construir os oito perfis do dtangle",
        subtitle = "MAE entre pooled_counts e mean_nucleus_cpm para a MESMA amostra",
-       x = "Tipo", y = "Diferenca media (pp)") + base_theme()
+       x = "Tipo", y = "Diferença média (pp)") + base_theme()
 save_plot(p, "09_08_dtangle_modos_referencia.png", 16, 9)
 
 # 11.9 Matriz de acordo direcional (apenas descritiva).
@@ -975,9 +975,9 @@ p <- ggplot(r, aes(x = cell_type, y = dataset, fill = direction_status)) +
   geom_text(aes(label = paste0(n_increase, "+ / ", n_decrease, "-")), size = 3) +
   scale_fill_manual(values = c(ALL_INCREASE = "#56A38D", ALL_DECREASE = "#D7787A",
                                DISCORDANT_OR_ZERO = "#C8CED7")) +
-  labs(title = "Concordancia descritiva das direcoes caso-controle",
-       subtitle = "Tres algoritmos analisam as mesmas amostras; isso NAO e replicacao independente",
-       x = "Tipo celular", y = "Coorte", fill = "Direcao") + base_theme()
+  labs(title = "Concordância descritiva das direções caso-controle",
+       subtitle = "Três algoritmos analisam as mesmas amostras; isso NÃO é replicação independente",
+       x = "Tipo celular", y = "Coorte", fill = "Direção") + base_theme()
 save_plot(p, "09_09_direcoes_caso_controle.png", 15, 6.5)
 
 # ---- 12. Resumo de interpretacao e rastreabilidade ------------------------

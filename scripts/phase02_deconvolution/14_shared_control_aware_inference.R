@@ -345,10 +345,10 @@ for(sc in names(AD_SCENARIOS)) {
                        y=endpoint,yend=endpoint),linewidth=.65) +
       geom_point(aes(shape=conclusion),size=2.7) +
       tcc_scale_color(pal) +
-      scale_shape_manual(values=c('FDR conjuncao < 0,05'=16,'Nao significativo'=1)) +
-      labs(x='Efeito medio conjunto (pontos percentuais)',
+      scale_shape_manual(values=c('FDR conjuncao < 0,05'=16,'Não significativo'=1)) +
+      labs(x='Efeito médio conjunto (pontos percentuais)',
            y=if(fa=='cell')'Tipo celular' else 'Compartimento celular',
-           title=paste('Inferencia conjunta AD–HD–PD |',sc),
+           title=paste('Inferência conjunta AD–HD–PD |',sc),
            subtitle='GLS: covariancia HD–PD por controles compartilhados; conjuncao testada separadamente',
            color=if(fa=='cell')'Tipo celular' else 'Compartimento',shape='Teste de conjuncao') +
       tcc_theme()

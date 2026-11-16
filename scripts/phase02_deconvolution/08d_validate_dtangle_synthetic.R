@@ -514,17 +514,17 @@ tryCatch({
   primary <- metrics_cond[marker_source=="train_only"]
   p1 <- ggplot(primary,aes(x=condition,y=mae_nucleus_pp,fill=condition))+
     geom_col(width=.7)+theme_minimal(base_size=12)+
-    labs(title="08d - erro absoluto medio (validacao por doador)",
-         subtitle="Marcadores reranqueados sem doador de teste; misturas sinteticas da Mathys",
-         x="Configuracao dtangle",y="MAE da fracao de nucleos (pp)")+
+    labs(title="08d - erro absoluto médio (validação por doador)",
+         subtitle="Marcadores reranqueados sem doador de teste; misturas sintéticas da Mathys",
+         x="Configuração dtangle",y="MAE da fração de núcleos (pp)")+
     theme(axis.text.x=element_text(angle=30,hjust=1),legend.position="none")
   ggsave(file.path(PLOTS,"08d_mae_by_condition.png"),p1,width=11,height=7,dpi=170)
   p2 <- ggplot(metrics_type[marker_source=="train_only"],
                aes(x=cell_type,y=mae_nucleus_pp,fill=condition))+
     geom_col(position=position_dodge(width=.8),width=.7)+
     theme_minimal(base_size=11)+
-    labs(title="08d - erro medio por tipo celular",x="Tipo celular",
-         y="MAE nuclear (pp)",fill="Configuracao")
+    labs(title="08d - erro médio por tipo celular",x="Tipo celular",
+         y="MAE nuclear (pp)",fill="Configuração")
   ggsave(file.path(PLOTS,"08d_mae_by_type.png"),p2,width=12,height=7,dpi=170)
   p3 <- ggplot(pred[marker_source=="train_only"],
                aes(x=100*true_nucleus_fraction,y=100*estimated_fraction,
@@ -533,8 +533,8 @@ tryCatch({
     facet_wrap(~cell_type,scales="free",ncol=4)+
     theme_minimal(base_size=11)+
     labs(title="08d - verdadeiro vs estimado, por tipo",
-         subtitle="Pontos sao misturas vinculadas a quatro doadores; linha = recuperacao perfeita",
-         x="Fracao virtual verdadeira (%)",y="Fracao estimada (%)")
+         subtitle="Pontos são misturas vinculadas a quatro doadores; linha = recuperação perfeita",
+         x="Fração virtual verdadeira (%)",y="Fração estimada (%)")
   ggsave(file.path(PLOTS,"08d_true_vs_estimated.png"),p3,width=15,height=9,dpi=170)
 },error=function(e) warning("08d: falha apenas nos graficos: ",conditionMessage(e)))
 

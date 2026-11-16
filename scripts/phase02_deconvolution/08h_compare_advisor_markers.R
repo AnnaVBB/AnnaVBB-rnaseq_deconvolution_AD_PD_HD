@@ -257,7 +257,7 @@ if (requireNamespace('ggplot2',quietly=TRUE) && nrow(result)>0) {
     g <- ggplot(graph_dt,aes(x=cell_type,y=jaccard,fill=config))+
       geom_col(position='dodge')+coord_cartesian(ylim=c(0,1))+
       labs(title='08h | Jaccard: top100 do orientador vs dtangle local',
-           subtitle='Universos genicos distintos; comparacao de listas observadas, nao acuracia',
+           subtitle='Universos gênicos distintos; comparação de listas observadas, não acurácia',
            x='Tipo celular',y='Jaccard')+theme_minimal(base_size=10)+
       theme(legend.position='bottom')
     ggplot2::ggsave(file.path(OUT,'08h_jaccard_dtangle.png'),g,width=13,height=7,dpi=160,bg='white')

@@ -690,10 +690,10 @@ if (requireNamespace('ggplot2',quietly=TRUE)) {
                                    color=scenario,shape=factor(replicate))) +
       ggplot2::geom_point(size=3,alpha=.8) +
       ggplot2::facet_wrap(~cell_type,scales='free',ncol=2) +
-      ggplot2::labs(title='Bisque: dependencia da composicao da referencia',
-                    subtitle='Mesmo bulk, composicao nuclear da referencia alterada; cada ponto e uma replica',
-                    x='Frequencia de nucleos na referencia (%)',
-                    y='Proporcao media estimada no bulk (%)',shape='Replica',color='Cenario')+
+      ggplot2::labs(title='Bisque: dependência da composição da referência',
+                    subtitle='Mesmo bulk, composição nuclear da referência alterada; cada ponto é uma réplica',
+                    x='Frequência de núcleos na referência (%)',
+                    y='Proporção média estimada no bulk (%)',shape='Réplica',color='Cenario')+
       theme_clean
   })
   bp <- file.path(OUT,'B','07d_B_paired_context_differences.tsv')
@@ -705,8 +705,8 @@ if (requireNamespace('ggplot2',quietly=TRUE)) {
       ggplot2::geom_col(position=ggplot2::position_dodge(width=.85),width=.8)+
       ggplot2::labs(title='Bisque: o mesmo controle em diferentes contextos bulk',
                     subtitle='Mesmos counts e tamanhos de biblioteca nos controles',
-                    x='Tipo celular',y='Diferenca absoluta media (pontos percentuais)',
-                    fill='Comparacao')+
+                    x='Tipo celular',y='Diferença absoluta média (pontos percentuais)',
+                    fill='Comparação')+
       theme_clean
   })
   cp <- file.path(OUT,'C','07d_C_metrics_by_type.tsv')
@@ -720,9 +720,9 @@ if (requireNamespace('ggplot2',quietly=TRUE)) {
              labels=c('Fracao de nucleos','Contribuicao de RNA'))]
     ggplot2::ggplot(xl,ggplot2::aes(x=cell_type,y=mae_pp,fill=estimando))+
       ggplot2::geom_col(position='dodge',width=.7)+
-      ggplot2::labs(title='Bisque: validacao sintetica, erro por tipo',
-                    subtitle='Quatro doadores excluidos individualmente; estimandos diferentes',
-                    x='Tipo celular',y='Erro absoluto medio (pp)',fill='Verdade')+
+      ggplot2::labs(title='Bisque: validação sintética, erro por tipo',
+                    subtitle='Quatro doadores excluídos individualmente; estimandos diferentes',
+                    x='Tipo celular',y='Erro absoluto médio (pp)',fill='Verdade')+
       theme_clean
   })
   predp <- file.path(OUT,'C','07d_C_predictions.tsv')
@@ -733,10 +733,10 @@ if (requireNamespace('ggplot2',quietly=TRUE)) {
       ggplot2::geom_abline(slope=1,intercept=0,linetype=2,color='gray45')+
       ggplot2::geom_point(size=2,alpha=.75)+
       ggplot2::facet_wrap(~cell_type,scales='free')+
-      ggplot2::labs(title='Bisque: recuperacao de In e Opc em misturas sinteticas',
+      ggplot2::labs(title='Bisque: recuperação de In e Opc em misturas sintéticas',
                     subtitle='Linha pontilhada indica estimativa igual ao valor conhecido',
-                    x='Fracao nuclear definida na mistura (%)',
-                    y='Proporcao estimada (%)',color='Doador excluido')+
+                    x='Fração nuclear definida na mistura (%)',
+                    y='Proporção estimada (%)',color='Doador excluido')+
       theme_clean
   })
 } else {

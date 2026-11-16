@@ -121,9 +121,9 @@ for (ds in SETS) {
     scale_fill_manual(values=colors,drop=FALSE)+
     scale_y_continuous(expand=expansion(mult=c(.12,.22)))+
     coord_cartesian(clip='off')+
-    labs(title=paste('dtangle 08e —',ds,'— proporcoes individuais'),
-         subtitle='Principal: pooled_counts, 100 marcadores automaticos; eixo Y independente por painel',
-         x='Grupo',y='Contribuicao relativa estimada (%)',fill='Grupo')+
+    labs(title=paste('dtangle 08e —',ds,'— proporções individuais'),
+         subtitle='Principal: pooled_counts, 100 marcadores automáticos; eixo Y independente por painel',
+         x='Grupo',y='Contribuição relativa estimada (%)',fill='Grupo')+
     PLOT_THEME+theme(axis.text.x=element_text(angle=18,hjust=1))
   save_plot(p1,paste0(pre,'boxplots'),'08e',14.5,9)
 
@@ -136,9 +136,9 @@ for (ds in SETS) {
     scale_fill_manual(values=PLOT_PALETTES$cell,drop=FALSE)+
     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
     coord_cartesian(ylim=c(0,100))+
-    labs(title=paste('dtangle 08e —',ds,'— composicao media'),
-         subtitle='Contribuicao relativa de RNA estimada, nao contagem absoluta de celulas',
-         x='Grupo',y='Contribuicao media (%)',fill='Tipo celular')+PLOT_THEME
+    labs(title=paste('dtangle 08e —',ds,'— composição média'),
+         subtitle='Contribuição relativa de RNA estimada, não contagem absoluta de células',
+         x='Grupo',y='Contribuição média (%)',fill='Tipo celular')+PLOT_THEME
   save_plot(p2,paste0(pre,'mean_composition'),'08e',11,7)
 
   variability <- d[,.(sd_pp=100*sd(proportion),
@@ -147,8 +147,8 @@ for (ds in SETS) {
     geom_col(color='#282828',linewidth=.22,width=.72,show.legend=FALSE)+
     scale_fill_manual(values=PLOT_PALETTES$cell)+
     labs(title=paste('dtangle 08e —',ds,'— variabilidade'),
-         subtitle='Desvio-padrao calculado das proporcoes historicas; sem reestimacao',
-         x='Tipo celular',y='Desvio-padrao (pontos percentuais)')+PLOT_THEME
+         subtitle='Desvio-padrão calculado das proporções históricas; sem reestimação',
+         x='Tipo celular',y='Desvio-padrão (pontos percentuais)')+PLOT_THEME
   save_plot(p3,paste0(pre,'variability'),'08e',11,7)
 
   p4 <- ggplot(variability,aes(x=cell_type,y=frac_zero,fill=cell_type))+
@@ -156,8 +156,8 @@ for (ds in SETS) {
     scale_fill_manual(values=PLOT_PALETTES$cell)+
     scale_y_continuous(breaks=seq(0,100,25),limits=c(0,100),
                        expand=expansion(mult=c(0,.03)))+
-    labs(title=paste('dtangle 08e —',ds,'— estimativas proximas de zero'),
-         subtitle='Zero computacional nao implica ausencia biologica',
+    labs(title=paste('dtangle 08e —',ds,'— estimativas próximas de zero'),
+         subtitle='Zero computacional não implica ausência biológica',
          x='Tipo celular',y='Amostras com estimativa zero (%)')+PLOT_THEME
   save_plot(p4,paste0(pre,'zero_fraction'),'08e',11,7)
 }
@@ -171,8 +171,8 @@ p5 <- ggplot(cmp,aes(x=cell_type,y=mean_diff_pp,fill=cell_type))+
   geom_col(color='#222222',linewidth=.18,show.legend=FALSE,width=.72)+
   facet_wrap(~dataset,ncol=2,scales='free_y')+
   scale_fill_manual(values=PLOT_PALETTES$cell)+
-  labs(title='dtangle — diferenca entre 08g e 08e por tipo celular',
-       subtitle='08g: media de pseudobulks por doador; 08e: contagens agregadas por tipo (principal)',
+  labs(title='dtangle — diferença entre 08g e 08e por tipo celular',
+       subtitle='08g: média de pseudobulks por doador; 08e: contagens agregadas por tipo (principal)',
        x='Tipo celular',y='08g − 08e (pontos percentuais)')+PLOT_THEME
 save_plot(p5,'08g_vs_08e_mean_difference','08g',14,9.2)
 
@@ -185,18 +185,18 @@ p6 <- ggplot(cors[!is.na(spearman)],aes(x=cell_type,y=spearman,fill=cell_type))+
   scale_fill_manual(values=PLOT_PALETTES$cell)+
   scale_y_continuous(limits=c(-1,1),breaks=seq(-1,1,.5),
                      expand=expansion(mult=c(0,.025)))+
-  labs(title='dtangle — concordancia de Spearman 08e × 08g',
+  labs(title='dtangle — concordância de Spearman 08e × 08g',
        subtitle='Coeficiente por tipo celular, com amostras pareadas por ID',
-       x='Tipo celular',y='Correlacao de Spearman')+PLOT_THEME
+       x='Tipo celular',y='Correlação de Spearman')+PLOT_THEME
 save_plot(p6,'08g_vs_08e_spearman','08g',14,9)
 
 p7 <- ggplot(cmp,aes(x=cell_type,y=mae_pp,fill=cell_type))+
   geom_col(color='#282828',linewidth=.18,show.legend=FALSE,width=.72)+
   facet_wrap(~dataset,ncol=2,scales='free_y')+
   scale_fill_manual(values=PLOT_PALETTES$cell)+
-  labs(title='dtangle — diferenca absoluta media 08e × 08g',
-       subtitle='Distancia entre configuracoes nas mesmas amostras; nao e erro ante verdade conhecida',
-       x='Tipo celular',y='Diferenca absoluta media (pontos percentuais)')+PLOT_THEME
+  labs(title='dtangle — diferença absoluta média 08e × 08g',
+       subtitle='Distância entre configurações nas mesmas amostras; não é erro ante verdade conhecida',
+       x='Tipo celular',y='Diferença absoluta média (pontos percentuais)')+PLOT_THEME
 save_plot(p7,'08g_vs_08e_absolute_difference','08g',14,9)
 
 # Auditorias e comparacoes adicionais: opcional se os TSVs originais existirem.
@@ -212,9 +212,9 @@ if (nrow(other_e)) {
     geom_col(position=position_dodge(width=.75),width=.67,color='#303030',linewidth=.1)+
     facet_wrap(~dataset,ncol=2,scales='free_y')+
     scale_fill_manual(values=c(pooled_counts='#264653',mean_nucleus_cpm='#999999'))+
-    labs(title='dtangle 08e — representacoes alternativas da referencia',
-         subtitle='O modo pooled_counts e principal; mean_nucleus_cpm e sensibilidade',
-         x='Tipo celular',y='Proporcao media estimada (%)',fill='Representacao')+PLOT_THEME
+    labs(title='dtangle 08e — representações alternativas da referência',
+         subtitle='O modo pooled_counts é principal; mean_nucleus_cpm é análise de sensibilidade',
+         x='Tipo celular',y='Proporção média estimada (%)',fill='Representação')+PLOT_THEME
   save_plot(p,'08e_reference_modes','08e',15,9.6)
 } else record('08e/mean_nucleus_cpm','08e','SKIP','Modo alternativo nao consta no historico')
 
@@ -237,8 +237,8 @@ if (!is.null(h) && nrow(h)) {
       scale_y_continuous(breaks=seq(0,1,.25),limits=c(0,1),
                          expand=expansion(mult=c(0,.02)))+
       labs(title='dtangle 08h — Jaccard dos marcadores top100',
-           subtitle='Comparacao com lista do orientador; universos genicos diferentes',
-           x='Tipo celular',y='Indice de Jaccard',fill='Configuracao')+PLOT_THEME
+           subtitle='Comparação com lista do orientador; universos gênicos diferentes',
+           x='Tipo celular',y='Índice de Jaccard',fill='Configuração')+PLOT_THEME
     save_plot(p,'08h_marker_jaccard','08h',14.5,9)
   } else record('08h_marker_jaccard','08h','SKIP','Nenhuma linha 08e pooled/08g apos filtragem')
 }
@@ -249,9 +249,9 @@ if (!is.null(c08)) {
   p <- ggplot(c08,aes(x=condition,y=vascular_mean_percent,fill=condition))+
     geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
     facet_wrap(~dataset,ncol=2,scales='free_y')+
-    labs(title='dtangle 08c — sensibilidade a normalizacao da referencia',
-         subtitle='Variantes metodologicas; nao constituem validacao externa',
-         x='Configuracao',y='End + Per estimado (%)')+
+    labs(title='dtangle 08c — sensibilidade à normalização da referência',
+         subtitle='Variantes metodológicas; não constituem validação externa',
+         x='Configuração',y='End + Per estimado (%)')+
     PLOT_THEME+theme(axis.text.x=element_text(angle=26,hjust=1))
   save_plot(p,'08c_vascular_by_condition','08c',14,9)
 }
@@ -263,9 +263,9 @@ if (!is.null(d08)) {
   if (nrow(d08)) {
     p <- ggplot(d08,aes(x=condition,y=mae_nucleus_pp,fill=condition))+
       geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
-      labs(title='dtangle 08d — erro na validacao sintetica',
-           subtitle='Marcadores definidos somente no treino; referencia Mathys',
-           x='Configuracao',y='MAE da fracao nuclear (pp)')+
+      labs(title='dtangle 08d — erro na validação sintética',
+           subtitle='Marcadores definidos somente no treino; referência Mathys',
+           x='Configuração',y='MAE da fração nuclear (pp)')+
       PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))
     save_plot(p,'08d_synthetic_mae','08d',12.5,7.8)
   } else record('08d_synthetic_mae','08d','SKIP','Nenhum registro train_only')
@@ -276,9 +276,9 @@ f08 <- optional_table(file.path(OLD,'08f_synthetic_validation','08f_metrics_glob
 if (!is.null(f08)) {
   p <- ggplot(f08,aes(x=reference_mode,y=mae_nucleus_pp,fill=reference_mode))+
     geom_col(color='#282828',linewidth=.16,width=.66,show.legend=FALSE)+
-    labs(title='dtangle 08f — erro na validacao sintetica LODO',
-         subtitle='MAE de fracoes nucleares em misturas sintéticas; nao mede erro em bulk real',
-         x='Representacao da referencia',y='MAE nuclear (pp)')+
+    labs(title='dtangle 08f — erro na validação sintética LODO',
+         subtitle='MAE de frações nucleares em misturas sintéticas; não mede erro em bulk real',
+         x='Representação da referência',y='MAE nuclear (pp)')+
     PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))
   save_plot(p,'08f_synthetic_mae','08f',12.5,7.8)
 }

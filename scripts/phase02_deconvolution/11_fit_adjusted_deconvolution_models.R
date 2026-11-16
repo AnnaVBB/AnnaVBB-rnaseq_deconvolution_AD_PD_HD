@@ -259,8 +259,8 @@ if(length(rows)) {
       geom_segment(aes(x=ci_low,xend=ci_high,yend=cell_type),position=position_dodge(width=.6),alpha=.75)+
       geom_point(position=position_dodge(width=.6),size=2)+
       facet_wrap(~dataset,scales='free_x',ncol=2)+
-      labs(title='11 | Diferencas caso-controle ajustadas (OLS HC3)',
-           subtitle='Estimativas relativas; 95% CI robusto; apenas termos aprovados; NA nao plotados',
+      labs(title='11 | Diferenças caso-controle ajustadas (OLS HC3)',
+           subtitle='Estimativas relativas; 95% CI robusto; apenas termos aprovados; NA não plotados',
            x='Efeito caso vs controle (pontos percentuais)',y='Tipo celular')+
       theme_minimal(base_size=11)+theme(legend.position='bottom',strip.text=element_text(face='bold'))
    ggsave(file.path(PLOTS,'11_adjusted_effects_HC3.png'),g,width=13,height=9,dpi=170,bg='white')

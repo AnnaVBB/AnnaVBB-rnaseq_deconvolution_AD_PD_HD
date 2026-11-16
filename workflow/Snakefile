@@ -148,3 +148,16 @@ rule audit_global_pipeline:
         'mkdir -p logs/workflow && '
         'python3 {input.verify:q} --output-audit {output.audit:q} '
         '--output-summary {output.summary:q} > {log:q} 2>&1'
+
+# =============================================================================
+# Regeneração das figuras da Fase 02
+# =============================================================================
+
+rule figures_phase02:
+    input:
+        'results/phase02/MuSiC/figures/06_figure_audit.tsv',
+        'results/phase02/BisqueRNA/figures/07_figure_audit.tsv',
+        'results/phase02/dtangle/figures/08_figure_audit.tsv',
+        'results/phase02/method_comparison/figures/09_figure_audit.tsv',
+        'results/phase02/adjusted_models/figures/10_11_figure_audit.tsv',
+        'results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv'

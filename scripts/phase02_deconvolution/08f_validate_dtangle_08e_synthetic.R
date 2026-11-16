@@ -501,16 +501,16 @@ tryCatch({
     scale_y_continuous(expand=expansion(mult=c(0,.15)))+
     theme_minimal(base_size=13)+theme(legend.position='none',
       plot.margin=margin(14,20,18,15))+
-    labs(title='08f | dtangle: erro absoluto medio da validacao LODO',
-         subtitle='Oito perfis, todos os genes elegiveis e 100 marcadores automaticos/tipo',
-         x='Representacao da referencia',y='MAE por fracao de nucleos (pp)')
+    labs(title='08f | dtangle: erro absoluto médio da validação LODO',
+         subtitle='Oito perfis, todos os genes elegiveis e 100 marcadores automáticos/tipo',
+         x='Representação da referência',y='MAE por fração de núcleos (pp)')
   ggsave(file.path(PLOTS,'08f_mae_global.png'),g1,width=11,height=6.5,dpi=180)
 
   g2 <- ggplot(metrics_type,aes(x=cell_type,y=mae_nucleus_pp,fill=reference_mode))+
     geom_col(position=position_dodge(width=.8),width=.7)+
     theme_minimal(base_size=12)+theme(plot.margin=margin(12,20,18,15))+
     labs(title='08f | Erro por tipo celular',subtitle='MAE em pontos percentuais',
-         x='Tipo celular',y='MAE da fracao de nucleos (pp)',fill='Referencia')
+         x='Tipo celular',y='MAE da fração de núcleos (pp)',fill='Referência')
   ggsave(file.path(PLOTS,'08f_mae_by_type.png'),g2,width=13,height=7,dpi=180)
 
   g3 <- ggplot(pred[cell_type %in% c('In','Opc','End','Per')],
@@ -518,9 +518,9 @@ tryCatch({
     geom_point(alpha=.58,size=1.5)+geom_abline(slope=1,intercept=0,linetype=2)+
     facet_wrap(~cell_type,scales='free',ncol=2)+
     theme_minimal(base_size=12)+theme(plot.margin=margin(12,20,18,15))+
-    labs(title='08f | Recuperacao dos tipos celulares criticos',
-         subtitle='Linha pontilhada: estimativa igual a verdade; cores: referencia',
-         x='Fracao nuclear conhecida (%)',y='Proporcao estimada (%)',color='Referencia')
+    labs(title='08f | Recuperação dos tipos celulares críticos',
+         subtitle='Linha pontilhada: estimativa igual a verdade; cores: referência',
+         x='Fração nuclear conhecida (%)',y='Proporção estimada (%)',color='Referência')
   ggsave(file.path(PLOTS,'08f_truth_vs_estimated_critical.png'),g3,
          width=12,height=9,dpi=180)
 
@@ -528,9 +528,9 @@ tryCatch({
     geom_hline(yintercept=0,linetype=2,color='grey45')+
     geom_col(position=position_dodge(width=.8),width=.7)+
     theme_minimal(base_size=12)+theme(plot.margin=margin(12,20,18,15))+
-    labs(title='08f | Vies sistematico por tipo celular',
+    labs(title='08f | Viés sistemático por tipo celular',
          subtitle='Acima de zero = superestimacao; abaixo = subestimacao',
-         x='Tipo celular',y='Vies medio (pp)',fill='Referencia')
+         x='Tipo celular',y='Viés médio (pp)',fill='Referência')
   ggsave(file.path(PLOTS,'08f_bias_by_type.png'),g4,width=13,height=7,dpi=180)
 },error=function(e) {
   plot_status <<- paste('FAIL:',conditionMessage(e))

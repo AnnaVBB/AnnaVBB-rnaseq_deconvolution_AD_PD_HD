@@ -402,9 +402,9 @@ if (length(summary_rows) && requireNamespace("ggplot2",quietly=TRUE)) {
       ggplot2::theme_minimal(base_size=12)+
       ggplot2::theme(axis.text.x=ggplot2::element_text(angle=35,hjust=1),
                      plot.margin=ggplot2::margin(15,18,18,15))+
-      ggplot2::labs(title="08g: dtangle com media de CPM entre pseudobulks de doadores",
-                   subtitle="Pseudobulk por doador, CPM, media entre doadores, log2(CPM+1)",
-                   x="Coorte",y="Proporcao media estimada (%)",fill="Referencia")
+      ggplot2::labs(title="08g: dtangle com média de CPM entre pseudobulks de doadores",
+                   subtitle="Pseudobulk por doador, CPM, média entre doadores, log2(CPM+1)",
+                   x="Coorte",y="Proporção média estimada (%)",fill="Referência")
     ggplot2::ggsave(file.path(OUTPUT_ROOT,"plots","08g_means_by_reference_mode.png"),
                     g,width=13,height=6.5,dpi=170)
   },error=function(e) warning("Falha apenas ao gerar figura: ",conditionMessage(e)))

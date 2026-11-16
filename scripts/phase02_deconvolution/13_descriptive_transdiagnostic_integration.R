@@ -112,8 +112,8 @@ if(requireNamespace('ggplot2',quietly=TRUE)){
                             position=ggplot2::position_dodge(width=.6))+
       ggplot2::geom_point(position=ggplot2::position_dodge(width=.6),size=2)+
       ggplot2::labs(title='Efeitos por coorte — dtangle 08e (descritivo)',
-        subtitle='PD pode estar sem ajuste; HD e PD compartilham controles. NAO e meta-analise.',
-        x='Diferenca caso - controle (pontos percentuais)',y='Tipo celular')+
+        subtitle='PD pode estar sem ajuste; HD e PD compartilham controles. NÃO é meta-análise.',
+        x='Diferença caso - controle (pontos percentuais)',y='Tipo celular')+
       ggplot2::theme_minimal(base_size=11)
     ggplot2::ggsave(file.path(OUT,'13_dtangle_effects_by_cohort.png'),gg,
                     width=12,height=7,dpi=160,bg='white')
