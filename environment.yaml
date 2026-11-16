@@ -1,22 +1,44 @@
-name: transcriptomics_env
+# Ambiente-base para criar um novo ambiente do TCC.
+# Esta especificacao NAO substitui o inventario do ambiente instalado
+# (logs/workflow/99_ambiente_conda_atual.yaml) nem o lockfile R (renv.lock).
+# Versoes principais observadas em 16/11/2026: R 4.3.3,
+# Python 3.14.7 e Snakemake 9.26.1.
+
+name: rnaseq_deconv
+
 channels:
   - conda-forge
   - bioconda
   - defaults
+
 dependencies:
+  # Ferramentas do orquestrador (Python 3.14.x e Snakemake 9.26.1).
+  - python=3.14
+  - snakemake=9.26.1
+
+  # R 4.3.x. Os pacotes R efetivos ainda precisam ser conciliados com renv.lock.
   - r-base=4.3
-  - r-essentials
-  - r-tidyverse
-  - r-ggplot2
   - r-renv
-  - r-readr
-  - r-dplyr
-  - r-dt
   - r-rmarkdown
-  - r-snakemake-wrapper
+  - r-knitr
+  - pandoc
+
+  # Infraestrutura comum para analise, tabelas, figuras e relatorios.
+  - r-tidyverse
+  - r-data.table
+  - r-dt
+
+  # Bioconductor: dependencias centrais do processamento transcriptomico.
+  - bioconductor-deseq2
+  - bioconductor-summarizedexperiment
   - bioconductor-limma
   - bioconductor-edger
   - bioconductor-geoquery
   - bioconductor-biomart
   - bioconductor-clusterprofiler
   - bioconductor-org.hs.eg.db
+
+# MuSiC2, BisqueRNA, dtangle, MIND/bMIND e dependencias complementares
+# requerem auditoria/instalacao em R e NAO estao garantidos por este YAML.
+# Antes de considerar o ambiente reprodutivel, verificar renv::status(),
+# disponibilidade dos pacotes e um teste real de resolucao do Conda.
