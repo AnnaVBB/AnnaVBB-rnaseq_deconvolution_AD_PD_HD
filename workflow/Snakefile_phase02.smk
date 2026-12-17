@@ -2,6 +2,96 @@
 # NAO reexecuta MuSiC2, 06c-06g, nem substitui qualquer matriz.
 # Rodar a partir da raiz do repositorio.
 
+# Mandatory figure pairs are explicit DAG products. Optional historical plots
+# remain in their render manifests and are checked by their validators.
+BISQUE_REQUIRED_FIGURES = expand(
+    'results/phase02/BisqueRNA/figures' + "/{stem}.{ext}",
+    stem=[
+        '07_ROSMAP_boxplots',
+        '07_ROSMAP_mean_composition',
+        '07_ROSMAP_sd_by_celltype',
+        '07_ROSMAP_zero_fraction',
+        '07_GSE125583_boxplots',
+        '07_GSE125583_mean_composition',
+        '07_GSE125583_sd_by_celltype',
+        '07_GSE125583_zero_fraction',
+        '07_GSE64810_boxplots',
+        '07_GSE64810_mean_composition',
+        '07_GSE64810_sd_by_celltype',
+        '07_GSE64810_zero_fraction',
+        '07_GSE68719_boxplots',
+        '07_GSE68719_mean_composition',
+        '07_GSE68719_sd_by_celltype',
+        '07_GSE68719_zero_fraction',
+        '07_all_zero_fraction',
+        '07_all_variability',
+    ], ext=["png", "pdf"])
+
+DTANGLE_REQUIRED_FIGURES = expand(
+    'results/phase02/dtangle/figures' + "/{stem}.{ext}",
+    stem=[
+        '08e_ROSMAP_boxplots',
+        '08e_ROSMAP_mean_composition',
+        '08e_ROSMAP_variability',
+        '08e_ROSMAP_zero_fraction',
+        '08e_GSE125583_boxplots',
+        '08e_GSE125583_mean_composition',
+        '08e_GSE125583_variability',
+        '08e_GSE125583_zero_fraction',
+        '08e_GSE64810_boxplots',
+        '08e_GSE64810_mean_composition',
+        '08e_GSE64810_variability',
+        '08e_GSE64810_zero_fraction',
+        '08e_GSE68719_boxplots',
+        '08e_GSE68719_mean_composition',
+        '08e_GSE68719_variability',
+        '08e_GSE68719_zero_fraction',
+        '08g_vs_08e_mean_difference',
+        '08g_vs_08e_spearman',
+        '08g_vs_08e_absolute_difference',
+    ], ext=["png", "pdf"])
+
+METHOD_REQUIRED_FIGURES = expand(
+    'results/phase02/method_comparison/figures' + "/{stem}.{ext}",
+    stem=[
+        '09_01_spearman_concordance',
+        '09_02_between_method_mae',
+        '09_03_zero_fraction',
+        '09_04_unadjusted_case_control',
+        '09_05_dtangle_08g_minus_08e',
+        '09_06_direction_agreement',
+        '09_07_heatmap_sd',
+    ], ext=["png", "pdf"])
+
+ADJUSTED_REQUIRED_FIGURES = expand(
+    'results/phase02/adjusted_models/figures' + "/{stem}.{ext}",
+    stem=[
+        '10_01_adjusted_sample_sizes',
+        '11_01_dtangle_primary',
+        '11_02_dtangle_ad_validation',
+        '11_03_all_methods_adjusted',
+        '11_04_dtangle_clr_sensitivity',
+        '11b_01_grouped_dtangle_primary',
+        '11b_02_grouped_ad_validation',
+        '11b_03_grouped_all_methods',
+        '11b_04_grouped_clr_sensitivity',
+    ], ext=["png", "pdf"])
+
+INFERENCE_REQUIRED_FIGURES = expand(
+    'results/phase02/transdiagnostic_inference/figures' + "/{stem}.{ext}",
+    stem=[
+        '14_01_primary_dtangle_cell_GLS',
+        '14_02_primary_dtangle_group_GLS',
+        '14_03_ROSMAP_dtangle_cell_GLS',
+        '14_04_ROSMAP_dtangle_group_GLS',
+        '14_05_primary_all_methods_GLS',
+        '14_06_directional_conjunction_BH_BY',
+        '14_07_shared_control_correlation',
+        '14_08_ad_scenario_shift',
+        '13b_01_adjusted_cohorts_cells',
+        '13b_02_adjusted_cohorts_groups',
+    ], ext=["png", "pdf"])
+
 PD_FILES = [
     'bulk_counts_reference_intersection.rds',
     'bulk_counts_top100.rds', 'bulk_counts_top300.rds', 'bulk_counts_top500.rds',
@@ -18,6 +108,16 @@ META = [
     for root in ('deconvolution', 'deconvolution_phase02_review')
     for ds in ('GSE64810', 'GSE68719')
 ]
+
+
+BULK_DATASETS = ['GSE125583', 'ROSMAP', 'GSE64810', 'GSE68719']
+BULK_REVIEW_ROOT = 'data/processed/deconvolution_phase02_id_review'
+BULK_REVIEW_FILES = expand(BULK_REVIEW_ROOT + '/{ds}/{fn}', ds=BULK_DATASETS,
+    fn=PD_FILES + ['metadata_deconvolution.tsv', 'library_sizes.tsv', 'reference_intersection_geneids.tsv'] +
+    ['reference_signature_' + panel + '_matched.tsv' for panel in ('top100','top300','top500')] +
+    ['missing_markers_' + panel + '.tsv' for panel in ('top100','top300','top500')])
+BULK_LEGACY_MATRICES = expand('data/processed/deconvolution/{ds}/{fn}', ds=BULK_DATASETS, fn=PD_FILES)
+BULK_REVIEW_MATRICES = expand(BULK_REVIEW_ROOT + '/{ds}/{fn}', ds=BULK_DATASETS, fn=PD_FILES)
 
 rule phase02_music:
     input:
@@ -98,7 +198,8 @@ rule render_bisque_figures:
         proportions='results/deconvolution/BisqueRNA/07_proportions_long_all.tsv',
         variability='results/deconvolution/BisqueRNA/07_celltype_variability_all.tsv'
     output:
-        'results/phase02/BisqueRNA/figures/07_figure_manifest.tsv'
+        manifest='results/phase02/BisqueRNA/figures/07_figure_manifest.tsv',
+        pairs=BISQUE_REQUIRED_FIGURES
     log:
         'logs/phase02/07_bisque_visualizations.log'
     shell:
@@ -107,7 +208,8 @@ rule render_bisque_figures:
 rule validate_bisque_figures:
     input:
         manifest='results/phase02/BisqueRNA/figures/07_figure_manifest.tsv',
-        checker='scripts/maintenance/07_validate_bisque_figures.py'
+        checker='scripts/maintenance/07_validate_bisque_figures.py',
+        pairs=BISQUE_REQUIRED_FIGURES
     output:
         'results/phase02/BisqueRNA/figures/07_figure_audit.tsv'
     log:
@@ -129,7 +231,9 @@ rule prepare_bulk_identity_review:
     input:
         script='scripts/phase02_deconvolution/05_prepare_bulk_deconvolution.R',
         ref='data/reference/mathys2019/phase02_prepared/reference/mathys2019_pathology_free_geneid_counts_sparse.rds',
-        markers='data/reference/mathys2019/phase02_prepared/markers/mathys2019_top300_markers.tsv',
+        markers=expand('data/reference/mathys2019/phase02_prepared/markers/mathys2019_{panel}_markers.tsv', panel=['top100','top300','top500']),
+        signatures=expand('data/reference/mathys2019/phase02_prepared/markers/mathys2019_signature_{panel}_mean_cpm.tsv', panel=['top100','top300','top500']),
+        wrapper='scripts/maintenance/05_safe_bulk_review.py',
         marker_status='results/phase02/mathys2019/marker_derivation/04_marker_derivation_status.tsv',
         ad_metadata='results/phase01/GSE125583/metadata/metadata_GSE125583.tsv',
         ad_counts='data/raw/GSE125583/GSE125583_raw_counts_GRCh38.p13_NCBI.tsv.gz',
@@ -142,14 +246,13 @@ rule prepare_bulk_identity_review:
     output:
         'results/phase02/bulk_preparation_id_review/05_status.tsv',
         'results/phase02/bulk_preparation_id_review/05_sample_identity_map.tsv',
-        'results/phase02/bulk_preparation_id_review/05_shared_HD_PD_controls.tsv'
+        'results/phase02/bulk_preparation_id_review/05_shared_HD_PD_controls.tsv',
+        BULK_REVIEW_FILES
     log:
         'logs/phase02/05_bulk_identity_review.log'
     shell:
         'mkdir -p logs/phase02 && '
-        'TCC_PHASE02_BULK_OUTPUT_ROOT=data/processed/deconvolution_phase02_id_review '
-        'TCC_PHASE02_BULK_RESULT_ROOT=results/phase02/bulk_preparation_id_review '
-        'Rscript {input.script} > {log} 2>&1'
+        'python3 {input.wrapper:q} > {log:q} 2>&1'
 
 rule validate_bulk_identity_review:
     input:
@@ -163,21 +266,13 @@ rule validate_bulk_identity_review:
         'python3 {input.checker} > {output}'
 
 
-# Numerical audit: 24/24 old vs new HD/PD matrices, keyed by GeneID and
-# canonical sample_id. This rule never modifies any RDS matrix.
-#
-# IMPORTANT: the corrected script 05 creates the staging matrices as side
-# products while writing the identity-map TSV declared by its Snakemake rule.
-# Listing those RDS files here as explicit inputs without declaring them as
-# outputs of the producer causes MissingInputException DURING DAG BUILDING.
-# The identity-map dependency schedules script 05. The R parity checker below
-# then checks the existence and EXACT numerical contents of each of the 24 RDS.
-# We deliberately do not declare the staging directory as a Snakemake output:
-# failed jobs must never cause Snakemake to delete protected staged matrices.
+# Numerical audit: all 48 matrices, using explicit file dependencies.
 rule verify_bulk_canonical_parity:
     input:
         scripts='scripts/maintenance/05_verify_canonical_matrix_parity.R',
-        ids='results/phase02/bulk_preparation_id_review/05_sample_identity_map.tsv'
+        ids='results/phase02/bulk_preparation_id_review/05_sample_identity_map.tsv',
+        legacy=BULK_LEGACY_MATRICES,
+        review=BULK_REVIEW_MATRICES
     output:
         'results/phase02/bulk_preparation_id_review/05_matrix_parity.tsv'
     log:
@@ -203,7 +298,8 @@ rule render_dtangle_figures:
         primary='results/deconvolution/dtangle/08e_replicacao_orientador/08e_proportions_long_all.tsv',
         sensitivity='results/deconvolution/dtangle/08g_media_por_doador/08g_proportions_long_all.tsv'
     output:
-        'results/phase02/dtangle/figures/08_figure_manifest.tsv'
+        manifest='results/phase02/dtangle/figures/08_figure_manifest.tsv',
+        pairs=DTANGLE_REQUIRED_FIGURES
     log:
         'logs/phase02/08_dtangle_figures.log'
     shell:
@@ -212,7 +308,8 @@ rule render_dtangle_figures:
 rule validate_dtangle_figures:
     input:
         manifest='results/phase02/dtangle/figures/08_figure_manifest.tsv',
-        checker='scripts/maintenance/08_validate_dtangle_figures.py'
+        checker='scripts/maintenance/08_validate_dtangle_figures.py',
+        pairs=DTANGLE_REQUIRED_FIGURES
     output:
         'results/phase02/dtangle/figures/08_figure_audit.tsv'
     log:
@@ -247,7 +344,8 @@ rule render_phase02_method_comparison:
     output:
         manifest='results/phase02/method_comparison/figures/09_figure_manifest.tsv',
         provenance='results/phase02/method_comparison/09_dtangle_primary_provenance.tsv',
-        sensitivity='results/phase02/method_comparison/09_dtangle_08e_vs_08g_summary.tsv'
+        sensitivity='results/phase02/method_comparison/09_dtangle_08e_vs_08g_summary.tsv',
+        pairs=METHOD_REQUIRED_FIGURES
     log:
         'logs/phase02/09_method_comparison_figures.log'
     shell:
@@ -256,7 +354,8 @@ rule render_phase02_method_comparison:
 rule validate_phase02_method_comparison:
     input:
         manifest='results/phase02/method_comparison/figures/09_figure_manifest.tsv',
-        checker='scripts/maintenance/09_validate_method_comparison_figures.py'
+        checker='scripts/maintenance/09_validate_method_comparison_figures.py',
+        pairs=METHOD_REQUIRED_FIGURES
     output:
         'results/phase02/method_comparison/figures/09_figure_audit.tsv'
     log:
@@ -294,7 +393,8 @@ rule render_phase02_adjusted_figures:
         style='scripts/visualization/00_plot_style.R',
         audit='results/phase02/adjusted_models/10_11_preflight.tsv'
     output:
-        'results/phase02/adjusted_models/figures/10_11_figure_manifest.tsv'
+        manifest='results/phase02/adjusted_models/figures/10_11_figure_manifest.tsv',
+        pairs=ADJUSTED_REQUIRED_FIGURES
     log:
         'logs/phase02/10_11_figures.log'
     shell:
@@ -303,7 +403,8 @@ rule render_phase02_adjusted_figures:
 rule validate_phase02_adjusted_figures:
     input:
         script='scripts/maintenance/10_11_validate_adjusted_figures.py',
-        manifest='results/phase02/adjusted_models/figures/10_11_figure_manifest.tsv'
+        manifest='results/phase02/adjusted_models/figures/10_11_figure_manifest.tsv',
+        pairs=ADJUSTED_REQUIRED_FIGURES
     output:
         'results/phase02/adjusted_models/figures/10_11_figure_audit.tsv'
     log:
@@ -340,7 +441,8 @@ rule render_phase02_inference_figures:
         style='scripts/visualization/00_plot_style.R',
         preflight='results/phase02/transdiagnostic_inference/13_14_preflight.tsv'
     output:
-        'results/phase02/transdiagnostic_inference/figures/13_14_figure_manifest.tsv'
+        manifest='results/phase02/transdiagnostic_inference/figures/13_14_figure_manifest.tsv',
+        pairs=INFERENCE_REQUIRED_FIGURES
     log:
         'logs/phase02/13_14_figures.log'
     shell:
@@ -349,7 +451,8 @@ rule render_phase02_inference_figures:
 rule validate_phase02_inference_figures:
     input:
         script='scripts/maintenance/13_14_validate_figures.py',
-        manifest='results/phase02/transdiagnostic_inference/figures/13_14_figure_manifest.tsv'
+        manifest='results/phase02/transdiagnostic_inference/figures/13_14_figure_manifest.tsv',
+        pairs=INFERENCE_REQUIRED_FIGURES
     output:
         'results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv'
     log:

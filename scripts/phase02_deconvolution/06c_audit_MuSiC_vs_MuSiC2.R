@@ -41,6 +41,7 @@
 # -----------------------------------------------------------------------------
 # 0. CONFIGURAÇÃO
 # -----------------------------------------------------------------------------
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 DATASETS <- c("ROSMAP", "GSE125583")
 # Para completar a auditoria nas quatro coortes, alterar para:
 # DATASETS <- c("ROSMAP", "GSE125583", "GSE64810", "GSE68719")
@@ -440,8 +441,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
          x = NULL, y = "Estimativas iguais a zero (%)", fill = "Método",
          caption = "Comparação técnica usando a mesma referência, top300 e amostras.") +
     common_theme
-  ggsave(file.path(vis_dir, "06c_01_zeros_MuSiC_vs_MuSiC2.png"),
-         p_zero, width = 12, height = 5.8, dpi = 180)
+  tcc_export_png_pdf(file.path(vis_dir, "06c_01_zeros_MuSiC_vs_MuSiC2.png"),
+         p_zero, width = 12, height = 5.8, dpi = 600)
 
   # Concordância em cada coorte: uma amostra representa um ponto.
   for (ds in unique(comp_all$dataset)) {
@@ -459,8 +460,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
            x = "MuSiC convencional (%)", y = "MuSiC2 (%)", colour = "Grupo",
            caption = "Diagonal = estimativas idênticas. Escalas livres por tipo; não são estimativas validadas.") +
       common_theme
-    ggsave(file.path(vis_dir, paste0("06c_02_concordancia_", ds, ".png")),
-           p_cmp, width = 12.5, height = 7.1, dpi = 180)
+    tcc_export_png_pdf(file.path(vis_dir, paste0("06c_02_concordancia_", ds, ".png")),
+           p_cmp, width = 12.5, height = 7.1, dpi = 600)
   }
 } else {
   message("ggplot2 não instalado: relatórios tabulares gerados, sem gráficos 06c.")

@@ -1169,7 +1169,7 @@ tcc_ggsave(
   plot = p_library,
   width = 7,
   height = 5,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1221,7 +1221,7 @@ tcc_ggsave(
   plot = p_detected,
   width = 7,
   height = 5,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1279,7 +1279,7 @@ tcc_ggsave(
   plot = p_pca_group,
   width = 7.5,
   height = 6,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1330,7 +1330,7 @@ tcc_ggsave(
   plot = p_pca_sex,
   width = 7.5,
   height = 6,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1382,7 +1382,7 @@ tcc_ggsave(
   plot = p_pca_age,
   width = 7.5,
   height = 6,
-  dpi = 300
+  dpi = 600
 )
 
 

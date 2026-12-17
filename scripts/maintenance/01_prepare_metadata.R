@@ -2540,7 +2540,7 @@ tcc_ggsave(
   p_primary,
   width = 9,
   height = 6,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2572,7 +2572,7 @@ tcc_ggsave(
   p_venn_common_primary,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2604,7 +2604,7 @@ tcc_ggsave(
   p_venn_common_sensitivity,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2647,7 +2647,7 @@ tcc_ggsave(
   p_venn_article_like,
   width = 12.5,
   height = 9,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2769,7 +2769,7 @@ tcc_ggsave(
   p_hd_pd,
   width = 8.5,
   height = 6.8,
-  dpi = 300,
+  dpi = 600,
   bg = "white"
 )
 
@@ -2946,7 +2946,7 @@ plot_shared_gsea <- function(
         nrow(ranking) +
         2
     ),
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 

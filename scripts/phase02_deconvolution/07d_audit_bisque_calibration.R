@@ -41,6 +41,7 @@
 # ------------------------------------------------------------------------------
 # 0. CONFIGURACAO
 # ------------------------------------------------------------------------------
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 TYPES <- c('Ex','In','Ast','Oli','Opc','Mic','End','Per')
 DATASETS <- c('ROSMAP','GSE125583','GSE64810','GSE68719')
 REF_BASE <- 'data/reference/mathys2019/phase02_prepared/reference'
@@ -680,8 +681,8 @@ if (requireNamespace('ggplot2',quietly=TRUE)) {
   safe_plot <- function(name,fun) {
     tryCatch({
       p <- fun()
-      ggplot2::ggsave(file.path(OUT,'plots',name),plot=p,
-                      width=12,height=7,dpi=180,bg='white',limitsize=FALSE)
+      tcc_export_png_pdf(file.path(OUT,'plots',name),plot=p,
+                      width=12,height=7,dpi=600,bg='white',limitsize=FALSE)
       record_status('PLOT',name,'PASS')
     },error=function(e) {
       record_status('PLOT',name,'WARN',conditionMessage(e))

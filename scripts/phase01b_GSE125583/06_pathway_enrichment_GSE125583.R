@@ -510,7 +510,7 @@ plot_ora <- function(
     plot = p,
     width = 10,
     height = 7,
-    dpi = 300
+    dpi = 600
   )
 
   TRUE
@@ -657,7 +657,7 @@ plot_gsea <- function(
     plot = p,
     width = 11,
     height = 7.5,
-    dpi = 300
+    dpi = 600
   )
 
   TRUE

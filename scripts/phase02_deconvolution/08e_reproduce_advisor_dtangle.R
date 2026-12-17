@@ -58,12 +58,12 @@ MARKER_METHOD <- "ratio"
 DATA_TYPE <- "rna-seq"
 SEED <- 20261022L
 SUM_TOL <- 1e-6
-OUTPUT_ROOT <- "results/deconvolution/dtangle/08e_replicacao_orientador"
+OUTPUT_ROOT <- Sys.getenv("TCC_REPRO_OUTPUT", unset="results/deconvolution/dtangle/08e_replicacao_orientador")
 REF_ROOT <- "data/reference/mathys2019/phase02_prepared/reference"
-BULK_ROOT <- "data/processed/deconvolution"
+BULK_ROOT <- Sys.getenv("TCC_REPRO_BULK", unset="data/processed/deconvolution")
 REF_MATRIX <- file.path(REF_ROOT, "mathys2019_pathology_free_geneid_counts_sparse.rds")
 REF_META <- file.path(REF_ROOT, "mathys2019_pathology_free_cell_metadata_aligned.tsv")
-OLD_08C <- "results/deconvolution/dtangle/08c_sensitivity/08c_proportions_long_all.tsv"
+OLD_08C <- Sys.getenv("TCC_REPRO_08C", unset="results/deconvolution/dtangle/08c_sensitivity/08c_proportions_long_all.tsv")
 
 selected <- trimws(Sys.getenv("DTANGLE08E_DATASET", ""))
 DATASETS <- if (nzchar(selected)) trimws(strsplit(selected, ",", fixed=TRUE)[[1]]) else ALL_DATASETS
@@ -333,7 +333,7 @@ if (length(summary_rows) && requireNamespace("ggplot2",quietly=TRUE)) {
                    subtitle="Duas definicoes auditaveis de perfil médio por tipo",
                    x="Coorte",y="Proporção média estimada (%)",fill="Referência")
     ggplot2::ggsave(file.path(OUTPUT_ROOT,"plots","08e_means_by_reference_mode.png"),
-                    g,width=13,height=6.5,dpi=170)
+                    g,width=13,height=6.5,dpi=600)
   },error=function(e) warning("Falha apenas ao gerar figura: ",conditionMessage(e)))
 }
 

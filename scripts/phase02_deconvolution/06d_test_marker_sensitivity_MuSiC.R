@@ -22,6 +22,7 @@
 # results/deconvolution/MuSiC_Marker_Sensitivity/plots/
 # =============================================================================
 
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 DATASETS <- c("ROSMAP", "GSE125583")
 MARKER_SETS_TO_RUN <- c("top100", "top500")
 REFERENCE_VERSION <- "main24"
@@ -280,8 +281,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     theme_minimal(base_size = 11) +
     theme(legend.position = "none", panel.grid.minor = element_blank(),
           plot.title = element_text(face = "bold"))
-  ggplot2::ggsave(file.path(plot_dir, "06d_zero_fraction_top100_300_500.png"),
-                  p, width = 10.6, height = 8.2, dpi = 180)
+  tcc_export_png_pdf(file.path(plot_dir, "06d_zero_fraction_top100_300_500.png"),
+                  p, width = 10.6, height = 8.2, dpi = 600)
 }
 
 cat("\n=== AUDITORIA MuSiC POR CONJUNTO DE MARCADORES CONCLUÍDA ===\n")

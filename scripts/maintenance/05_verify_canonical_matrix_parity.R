@@ -6,7 +6,7 @@ suppressPackageStartupMessages(library(data.table))
 LEGACY <- "data/processed/deconvolution"
 REVIEW <- "data/processed/deconvolution_phase02_id_review"
 OUT <- "results/phase02/bulk_preparation_id_review/05_matrix_parity.tsv"
-datasets <- c("GSE64810", "GSE68719")
+datasets <- c("GSE125583", "ROSMAP", "GSE64810", "GSE68719")
 scales <- c("counts", "cpm", "log2cpm")
 panels <- c("reference_intersection", "top100", "top300", "top500")
 rows <- list()
@@ -52,8 +52,8 @@ for (ds in datasets) for (scale in scales) for (panel in panels) {
   invisible(gc(FALSE))
 }
 result <- rbindlist(rows)
-if (nrow(result)!=24L || any(result$status!="PASS"))
-  stop("Expected exactly 24 successful parity tests")
+if (nrow(result)!=48L || any(result$status!="PASS"))
+  stop("Expected exactly 48 successful parity tests")
 dir.create(dirname(OUT),recursive=TRUE,showWarnings=FALSE)
 fwrite(result,OUT,sep="\t")
-cat("PASS: 24/24 canonical HD/PD matrices identical to historical matrices.\n")
+cat("PASS: 48/48 canonical four-cohort matrices identical to historical matrices.\n")

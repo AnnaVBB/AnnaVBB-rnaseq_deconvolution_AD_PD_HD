@@ -179,7 +179,7 @@ rosmap_adjusted_input <- file.path(
 # 3. CAMINHOS DE SAÍDA
 # ==============================================================================
 
-output_dir <- file.path("results", "phase01", "transdiagnostic_validation")
+output_dir <- Sys.getenv("TCC_REPRO_EXPRESSION_OUTPUT", unset=file.path("results", "phase01", "transdiagnostic_validation"))
 
 tables_dir <- file.path(
   output_dir,
@@ -1087,7 +1087,7 @@ plot_threeway_venn <- function(
     plot = p,
     width = 11,
     height = 8.5,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 
@@ -1479,7 +1479,7 @@ plot_pairwise_effects <- function(
     p,
     width = 8.6,
     height = 7,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 }
@@ -2780,7 +2780,7 @@ if (nrow(validation_genes) > 0) {
     p_val_main,
     width = 8,
     height = 7,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 
@@ -2852,7 +2852,7 @@ if (nrow(validation_genes) > 0) {
     p_val_adjusted,
     width = 8,
     height = 7,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 }

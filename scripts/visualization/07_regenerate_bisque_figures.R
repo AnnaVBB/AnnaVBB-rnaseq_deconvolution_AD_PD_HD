@@ -118,7 +118,7 @@ for (ds in DATASETS) {
     scale_y_continuous(expand=expansion(mult=c(.13,.23)))+
     coord_cartesian(clip="off")+
     labs(title=paste("BisqueRNA —",ds,"— estimativas individuais"),
-         subtitle="Cada ponto é uma amostra; escalas dos painéis são independentes",
+         subtitle="Cada ponto é uma amostra. Escalas independentes por painel",
          x="Grupo",y="Contribuição relativa estimada (%)",fill="Grupo")+
     PLOT_THEME+theme(legend.position="bottom",panel.spacing=grid::unit(1.0,"lines"),
                      axis.text.x=element_text(angle=20,hjust=1))
@@ -134,7 +134,7 @@ for (ds in DATASETS) {
     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
     coord_cartesian(ylim=c(0,100))+
     labs(title=paste("BisqueRNA —",ds,"— composição média"),
-         subtitle="Proporção estimada de RNA; não representa contagem absoluta de células",
+         subtitle="Proporção estimada de RNA, não contagem absoluta de células",
          x="Grupo",y="Contribuição média (%)",fill="Tipo celular")+PLOT_THEME
   plot_save(p2,paste0(base,"mean_composition"),10.5,6.6)
 
@@ -172,7 +172,7 @@ p6 <- ggplot(variability,aes(x=cell_type,y=sd_pp,fill=cell_type))+
   geom_hline(yintercept=.20,linetype="dashed",color="#474747")+
   scale_fill_manual(values=PLOT_PALETTES$cell)+
   labs(title="BisqueRNA — variabilidade nas quatro coortes",
-       subtitle="Escalas Y livres; interpretar valores nos eixos",
+       subtitle="Escalas Y livres. Interpretar valores nos eixos",
        x="Tipo celular",y="Desvio-padrão (pontos percentuais)")+PLOT_THEME
 plot_save(p6,"07_all_variability",13.5,9.0)
 

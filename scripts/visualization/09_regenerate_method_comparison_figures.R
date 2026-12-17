@@ -7,7 +7,11 @@ suppressPackageStartupMessages({
   library(data.table)
   library(ggplot2)
 })
-source('scripts/visualization/00_plot_style.R')
+# Os rótulos científicos são UTF-8; não aceitar uma sessão com codificação incompatível.
+if (!isTRUE(l10n_info()[["UTF-8"]]) || !capabilities("cairo")) {
+  stop("As figuras em português exigem uma sessão UTF-8 e suporte a Cairo.")
+}
+source('scripts/visualization/00_plot_style.R', encoding='UTF-8')
 if (!exists('tcc_ggsave', mode='function') || is.null(PLOT_PALETTES$cell) ||
     is.null(PLOT_PALETTES$method)) {
   stop('Necessario 00_plot_style.R com tcc_ggsave e paletas do TCC')
@@ -45,8 +49,11 @@ write_output <- function(x,name) {
 }
 save <- function(p,stem,width=13.5,height=8.5) {
   png <- file.path(FIG,paste0(stem,'.png'))
-  tcc_ggsave(png,plot=p,width=width,height=height,units='in',dpi=600,save_pdf=TRUE)
   pdf <- sub('[.]png$','.pdf',png)
+  ggplot2::ggsave(png,plot=p,width=width,height=height,units='in',dpi=600,
+                  device='png',type='cairo',bg='white',limitsize=FALSE)
+  ggplot2::ggsave(pdf,plot=p,width=width,height=height,units='in',
+                  device=grDevices::cairo_pdf,bg='white',limitsize=FALSE)
   if (!file.exists(png) || !file.exists(pdf) ||
       any(file.info(c(png,pdf))$size<=0)) stop('PNG/PDF invalido: ',stem)
   record(stem,'PASS','600 dpi PNG; PDF vetorial')
@@ -137,7 +144,7 @@ p <- ggplot(m,aes(x=cell_type,y=pair,fill=spearman))+
   scale_fill_gradient2(low='#A93A46',mid='#F4F5F7',high='#19796C',
                        limits=c(-1,1),midpoint=0,na.value='#D5D5D5')+
   labs(title='Concordância de Spearman entre métodos',
-       subtitle='Amostras pareadas; NA indica correlação indefinida. Concordância não valida acurácia.',
+       subtitle='Amostras pareadas. NA indica correlação indefinida. Concordância não valida acurácia.',
        x='Tipo celular',y='Par de métodos',fill='Spearman')+THEME
 save(p,'09_01_spearman_concordance',16,10.5)
 
@@ -151,7 +158,7 @@ p <- ggplot(m,aes(x=cell_type,y=mae_pp,fill=pair))+
   facet_wrap(~dataset,ncol=2,scales='free_y')+
   scale_fill_manual(values=pair_cols)+
   labs(title='Diferença média absoluta entre métodos',
-       subtitle='Distância entre estimativas das mesmas amostras; não representa erro frente à verdade.',
+       subtitle='Distância entre estimativas das mesmas amostras, não erro perante uma verdade conhecida.',
        x='Tipo celular',y='Diferença absoluta média (pontos percentuais)',fill='Comparação')+
   THEME+theme(axis.text.x=element_text(angle=25,hjust=1))
 save(p,'09_02_between_method_mae',16,10)
@@ -160,6 +167,31 @@ save(p,'09_02_between_method_mae',16,10)
 v <- read_09('09_celltype_variability_quality.tsv',
              c('dataset','method','cell_type','zero_fraction','sd_pp'))
 if (any(v$zero_fraction<0|v$zero_fraction>1,na.rm=TRUE)) stop('zero_fraction fora de [0,1]')
+# Figura de variabilidade histórica (antiga 09_02_heatmap_sd.png).
+# Usar SD já armazenado, sem recalcular as proporções ou modelos.
+v_sd <- copy(v)
+if (nrow(v_sd)!=96L || anyDuplicated(v_sd,by=c('dataset','method','cell_type')) ||
+    any(!is.finite(v_sd$sd_pp)) || any(v_sd$sd_pp<0)) {
+  stop('Tabela de variabilidade incompleta ou inválida')
+}
+check_factor(v_sd$dataset,SETS,'coortes da variabilidade')
+check_factor(v_sd$method,METHODS,'métodos da variabilidade')
+check_factor(v_sd$cell_type,TYPES,'tipos celulares da variabilidade')
+v_sd[,`:=`(dataset=factor(dataset,levels=c('ROSMAP','GSE125583','GSE64810','GSE68719')),
+           method=fmt_method(method),cell_type=fmt_cell(cell_type))]
+p_sd <- ggplot(v_sd,aes(x=cell_type,y=method,fill=sd_pp))+
+  geom_tile(color='white',linewidth=.4)+
+  geom_text(aes(label=sprintf('%.1f',sd_pp)),size=3)+
+  facet_wrap(~dataset,ncol=2)+
+  scale_fill_gradient(low='#F8FAFC',high='#176B73')+
+  labs(title='Variabilidade entre indivíduos',
+       subtitle='Desvio-padrão das proporções em pontos percentuais',
+       x='Tipos celulares',y='Método',fill='DP (pp)')+
+  theme_minimal(base_size=12)+theme(plot.title=element_text(face='bold',size=16),
+    plot.subtitle=element_text(size=11),strip.text=element_text(face='bold'),
+    panel.grid.minor=element_blank(),axis.text.x=element_text(size=10),
+    legend.position='bottom',plot.margin=margin(20,30,25,25))
+save(p_sd,'09_07_heatmap_sd',15,9)
 v[,`:=`(dataset=fmt_ds(dataset),method=fmt_method(method),
         cell_type=fmt_cell(cell_type),zero_pct=100*zero_fraction)]
 p <- ggplot(v,aes(x=cell_type,y=zero_pct,fill=method))+
@@ -192,7 +224,7 @@ p <- ggplot(cc,aes(x=cell_type,y=delta_mean_pp,color=method))+
   scale_shape_manual(values=c('FALSE'=16,'TRUE'=4),
                      labels=c('FALSE'='Sem alerta simples','TRUE'='Alerta técnico'))+
   labs(title='Diferença média entre casos e controles',
-       subtitle='IC bootstrap descritivo, SEM ajuste de covariáveis; não equivale à inferência 11–14.',
+       subtitle='IC bootstrap descritivo, sem ajuste de covariáveis. Não equivale à inferência 11–14.',
        x='Tipo celular',y='Casos − controles (pontos percentuais)',
        color='Método',shape='Diagnóstico')+THEME
 save(p,'09_04_unadjusted_case_control',17,11)
@@ -206,7 +238,7 @@ p <- ggplot(s,aes(x=cell_type,y=mean_delta_pp,fill=cell_type))+
   facet_wrap(~dataset,ncol=2,scales='free_y')+
   scale_fill_manual(values=PLOT_PALETTES$cell)+
   labs(title='dtangle — sensibilidade da referência (08g versus 08e)',
-       subtitle='08e pooled_counts = principal; 08g média do pseudobulk por doador = sensibilidade.',
+       subtitle='08e: contagens agregadas (principal). 08g: média de pseudobulks por doador (sensibilidade).',
        x='Tipo celular',y='08g − 08e (pontos percentuais)')+THEME
 save(p,'09_05_dtangle_08g_minus_08e',15,9.5)
 
@@ -225,13 +257,13 @@ p <- ggplot(r,aes(x=cell_type,y=dataset,fill=direction_status))+
     breaks=names(colors_dir),
     labels=c('Aumento nos 3','Redução nos 3','Discordante/zero'))+
   labs(title='Concordância descritiva das direções por método',
-       subtitle='Os algoritmos usam as mesmas amostras; não são três replicações independentes.',
+       subtitle='Os algoritmos usam as mesmas amostras e não representam três replicações independentes.',
        x='Tipo celular',y='Coorte',fill='Direção')+THEME
 save(p,'09_06_direction_agreement',15,6.5)
 
 manifest_dt <- rbindlist(manifest)
-if (nrow(manifest_dt)!=6L || any(manifest_dt$status!='PASS'))
-  stop('Manifesto inesperado: devem existir seis figuras obrigatorias')
+if (nrow(manifest_dt)!=7L || any(manifest_dt$status!='PASS'))
+  stop('Manifesto inesperado: devem existir sete figuras obrigatórias')
 write_output(manifest_dt,'figures/09_figure_manifest.tsv')
-cat('PASS: 6 figuras de comparacao 09 geradas em PNG 600 dpi + PDF.\n')
+cat('PASS: 7 figuras de comparação 09 geradas em PNG 600 dpi + PDF.\n')
 cat('Auditoria de proveniencia: ',file.path(OUT,'09_dtangle_primary_provenance.tsv'),'\n')

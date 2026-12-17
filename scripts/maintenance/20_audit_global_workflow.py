@@ -6,12 +6,15 @@ reproducibility of historical cell fractions or fitted regression models.
 """
 import argparse
 import csv
+import math
 import os
 from pathlib import Path
 import re
 import sys
 
 REQUIRED = {
+    'scientific_reproduction':
+        'results/reproduction_phase02/comparison_with_historical.tsv',
     'phase01_core': 'results/phase01/core/visualization/phase01_png_audit.tsv',
     'phase01b_GSE125583': 'results/phase01/GSE125583/visualization/phase01b_figures_audit.tsv',
     'phase01c_ROSMAP': 'results/phase01/ROSMAP/visualization/phase01c_figures_audit.tsv',
@@ -31,10 +34,170 @@ def read_tsv(path):
     with open(path, 'r', encoding='utf-8-sig', newline='') as handle:
         return list(csv.DictReader(handle, delimiter='\t'))
 
+
+def check_scientific_reproduction(path):
+
+    records = read_tsv(path)
+
+    expected = {
+        "MuSiC2/06_proportions_long_all.tsv": {
+            "proportion", "group"
+        },
+        "BisqueRNA/07_proportions_long_all.tsv": {
+            "proportion", "group"
+        },
+        "dtangle/08e_replicacao_orientador/08e_proportions_long_all.tsv": {
+            "proportion", "group"
+        },
+        "dtangle/08g_media_por_doador/08g_proportions_long_all.tsv": {
+            "proportion", "group"
+        },
+        "Integrated_Comparison/09/09_proportions_long_harmonized.tsv": {
+            "proportion", "group"
+        },
+        "Integrated_Comparison/11_adjusted/11_adjusted_pp_HC3.tsv": {
+            "effect", "robust_se", "p_hc3",
+            "fdr_bh_8types", "ci_low", "ci_high",
+            "n_used", "status", "covariates"
+        },
+        "Integrated_Comparison/11b_grouped/11b_grouped_adjusted_pp_HC3.tsv": {
+            "effect", "robust_se", "p_hc3",
+            "fdr_bh_3groups", "ci_low", "ci_high",
+            "n_used", "status", "covariates"
+        },
+        "Integrated_Comparison/14_joint/14_joint_inference_with_classification.tsv": {
+            "gls_effect_pp", "gls_se_pp",
+            "p_gls", "p_conjunction",
+            "fdr_gls", "fdr_conjunction",
+            "corr_HD_PD", "status",
+            "classification", "direction"
+        }
+    }
+
+    expected_keys = {
+        (artifact, field)
+        for artifact, fields in expected.items()
+        for field in fields
+    }
+
+    actual_keys = {
+        (r["artifact"], r["field"])
+        for r in records
+    }
+
+    errors = []
+
+    if len(records) != 38 or actual_keys != expected_keys:
+        errors.append("Unexpected comparison structure")
+
+    exact = 0
+    equivalent = 0
+    passed = 0
+
+    exact_only = {
+        "proportion", "group", "status",
+        "classification", "direction",
+        "covariates", "n_used"
+    }
+
+    for r in records:
+
+        try:
+            structural_ok = all(
+                int(r[k]) == 0
+                for k in (
+                    "old_only", "new_only",
+                    "missing_mismatch",
+                    "decision_mismatch"
+                )
+            )
+
+            rows_ok = (
+                int(r["old_rows"])
+                == int(r["new_rows"])
+                == int(r["matched_rows"])
+                > 0
+            )
+
+            status = r["status"]
+            different = int(r["different_values"])
+
+            if status == "EXACT_MATCH":
+                maximum = float(
+                    r["max_abs_difference"] or 0
+                )
+                numerical_ok = (
+                    different == 0 and maximum == 0
+                )
+
+            elif status == "NUMERIC_EQUIVALENCE":
+                maximum = float(
+                    r["max_abs_difference"]
+                )
+
+                numerical_ok = (
+                    r["field"] not in exact_only
+                    and different > 0
+                    and math.isfinite(maximum)
+                    and 0 < maximum <= 1e-10
+                )
+
+            else:
+                numerical_ok = False
+
+            ok = (
+                structural_ok
+                and rows_ok
+                and numerical_ok
+            )
+
+        except (ValueError, KeyError, TypeError):
+            ok = False
+
+        if not ok:
+            errors.append(
+                r.get("artifact", "?")
+                + ": "
+                + r.get("field", "?")
+            )
+            continue
+
+        passed += 1
+
+        if status == "EXACT_MATCH":
+            exact += 1
+        else:
+            equivalent += 1
+
+    detail = (
+        f"Exact matches: {exact}; "
+        f"Numerical equivalence: {equivalent}; "
+        f"Errors: {len(errors)}; "
+        "Absolute tolerance: 1e-10"
+    )
+
+    if errors:
+        detail += "; " + " | ".join(errors)
+
+    return dict(
+        component="scientific_reproduction",
+        path=str(path),
+        records=len(records),
+        passes=passed,
+        failures=len(errors),
+        other=0,
+        status="FAIL" if errors else "PASS",
+        detail=detail
+    )
+
+
 def check(name, path):
     p=Path(path)
     if not p.is_file() or p.stat().st_size==0:
         return dict(component=name,path=path,records=0,passes=0,failures=1,other=0,status='FAIL',detail='Missing or empty')
+    if name == 'scientific_reproduction':
+        return check_scientific_reproduction(p)
+
     if p.suffix=='.txt':
         contents=p.read_text(encoding='utf-8', errors='replace')
         # Unambiguous positive check of 44 canonical shared controls.
@@ -67,9 +230,9 @@ def check(name, path):
             except (ValueError, KeyError):
                 outcome='FAIL'; detail='Could not verify dtangle mismatch fields'
     if name=='bulk_matrix_parity':
-        # 24 comparisons: 2 cohorts * (4 matrix subsets) * (3 transformations)
-        if len(records)!=24 or not status_key or n_pass!=24:
-            outcome='FAIL'; detail='Expected 24 numeric HD/PD comparisons marked PASS'
+        # 48 comparisons: 4 cohorts * (4 matrix subsets) * (3 transformations)
+        if len(records)!=48 or not status_key or n_pass!=48:
+            outcome='FAIL'; detail='Expected 48 numeric four-cohort comparisons marked PASS'
     return dict(component=name,path=path,records=len(records),passes=n_pass,failures=n_bad,other=n_other,status=outcome,detail=detail)
 
 def main():
@@ -95,9 +258,19 @@ def main():
              f'- Audited artifacts: {len(results)}',
              f'- Critical failures: {len(failed)}',
              f'- Artifacts requiring interpretation/independent validation: {len(partial)}','',
-             '**Scope:** validates file existence, status columns when available, 24 HD/PD numeric equivalence comparisons, canonical identity of 44 shared controls and four dtangle 08e provenance checks.','',
-             '**Does not prove:** that historical MuSiC2/BisqueRNA/dtangle estimates, adjusted regressions or bMIND MCMC can be regenerated from raw inputs. These remain historical/frozen inputs.','',
-             '**Excluded:** FASTQ/Salmon, legacy candidate outputs, script 08 AD-selection integrations, and Rmd/HTML rebuilds until reviewed.','']
+             '**Scope:** validates file existence, status columns when available, 48 four-cohort numeric equivalence comparisons, canonical identity of 44 shared controls and four dtangle 08e provenance checks, and equivalence of 38 scientific fields across eight historical and reproduced tables.','',
+             '**Scientific reproduction:** MuSiC2, BisqueRNA, dtangle and the compared statistical models were reproduced in an isolated workspace using prepared bulk matrices, the Mathys reference and approved covariates. Historical results remain preserved.','',
+             '**Limitations:** this audit does not establish reproduction from FASTQ/Salmon, independent bMIND MCMC reproduction, clean-environment reconstruction or equivalence of untested scientific outputs. Rmd/HTML content validation remains a separate target.','']
+    reproduction = next(
+        r for r in results
+        if r["component"] == "scientific_reproduction"
+    )
+    content.extend([
+        "## Scientific reproduction",
+        "",
+        reproduction["detail"],
+        ""
+    ])
     if partial:
         content.append('## Artifacts requiring extra review')
         content.extend(f"- `{r['component']}`: {r['detail']}" for r in partial)

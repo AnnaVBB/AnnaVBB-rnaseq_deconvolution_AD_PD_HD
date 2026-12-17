@@ -41,6 +41,7 @@
 # NAO instala pacotes, NAO atualiza renv.lock, NAO altera os resultados 08/08c.
 # ==============================================================================
 
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 options(stringsAsFactors = FALSE)
 PKGS <- c("data.table", "Matrix", "dtangle", "limma", "ggplot2")
 missing_pkg <- PKGS[!vapply(PKGS, requireNamespace, logical(1), quietly = TRUE)]
@@ -518,14 +519,14 @@ tryCatch({
          subtitle="Marcadores reranqueados sem doador de teste; misturas sintéticas da Mathys",
          x="Configuração dtangle",y="MAE da fração de núcleos (pp)")+
     theme(axis.text.x=element_text(angle=30,hjust=1),legend.position="none")
-  ggsave(file.path(PLOTS,"08d_mae_by_condition.png"),p1,width=11,height=7,dpi=170)
+  tcc_export_png_pdf(file.path(PLOTS,"08d_mae_by_condition.png"),p1,width=11,height=7,dpi=600)
   p2 <- ggplot(metrics_type[marker_source=="train_only"],
                aes(x=cell_type,y=mae_nucleus_pp,fill=condition))+
     geom_col(position=position_dodge(width=.8),width=.7)+
     theme_minimal(base_size=11)+
     labs(title="08d - erro médio por tipo celular",x="Tipo celular",
          y="MAE nuclear (pp)",fill="Configuração")
-  ggsave(file.path(PLOTS,"08d_mae_by_type.png"),p2,width=12,height=7,dpi=170)
+  tcc_export_png_pdf(file.path(PLOTS,"08d_mae_by_type.png"),p2,width=12,height=7,dpi=600)
   p3 <- ggplot(pred[marker_source=="train_only"],
                aes(x=100*true_nucleus_fraction,y=100*estimated_fraction,
                    color=condition))+
@@ -535,7 +536,7 @@ tryCatch({
     labs(title="08d - verdadeiro vs estimado, por tipo",
          subtitle="Pontos são misturas vinculadas a quatro doadores; linha = recuperação perfeita",
          x="Fração virtual verdadeira (%)",y="Fração estimada (%)")
-  ggsave(file.path(PLOTS,"08d_true_vs_estimated.png"),p3,width=15,height=9,dpi=170)
+  tcc_export_png_pdf(file.path(PLOTS,"08d_true_vs_estimated.png"),p3,width=15,height=9,dpi=600)
 },error=function(e) warning("08d: falha apenas nos graficos: ",conditionMessage(e)))
 
 writeLines(capture.output(sessionInfo()),file.path(OUT,"08d_sessionInfo.txt"))

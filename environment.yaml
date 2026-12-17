@@ -1,8 +1,8 @@
-# Ambiente-base para criar um novo ambiente do TCC.
-# Esta especificacao NAO substitui o inventario do ambiente instalado
-# (logs/workflow/99_ambiente_conda_atual.yaml) nem o lockfile R (renv.lock).
-# Versoes principais observadas em 16/11/2026: R 4.3.3,
-# Python 3.14.7 e Snakemake 9.26.1.
+# Ambiente-base do projeto.
+# Resolucao das dependencias Conda validada em 02/12/2026.
+# Os pacotes R sao gerenciados pelo renv.lock.
+# A instalacao integral em ambiente limpo ainda nao foi testada.
+# Nao representa uma exportacao exata do ambiente historico.
 
 name: rnaseq_deconv
 
@@ -12,33 +12,45 @@ channels:
   - defaults
 
 dependencies:
-  # Ferramentas do orquestrador (Python 3.14.x e Snakemake 9.26.1).
-  - python=3.14
+
+  # Ambiente computacional
+  - python=3.14.7
   - snakemake=9.26.1
+  - r-base=4.3.3
+  - pandoc=3.11
+  - pip
 
-  # R 4.3.x. Os pacotes R efetivos ainda precisam ser conciliados com renv.lock.
-  - r-base=4.3
+  # Gerenciamento do ambiente R
   - r-renv
-  - r-rmarkdown
-  - r-knitr
-  - pandoc
 
-  # Infraestrutura comum para analise, tabelas, figuras e relatorios.
-  - r-tidyverse
-  - r-data.table
-  - r-dt
+  # Compiladores
+  - c-compiler
+  - cxx-compiler
+  - fortran-compiler
+  - make
+  - pkg-config
 
-  # Bioconductor: dependencias centrais do processamento transcriptomico.
-  - bioconductor-deseq2
-  - bioconductor-summarizedexperiment
-  - bioconductor-limma
-  - bioconductor-edger
-  - bioconductor-geoquery
-  - bioconductor-biomart
-  - bioconductor-clusterprofiler
-  - bioconductor-org.hs.eg.db
+  # Bibliotecas de sistema
+  - libxml2
+  - libcurl
+  - openssl
+  - zlib
+  - icu
+  - libsqlite
 
-# MuSiC2, BisqueRNA, dtangle, MIND/bMIND e dependencias complementares
-# requerem auditoria/instalacao em R e NAO estao garantidos por este YAML.
-# Antes de considerar o ambiente reprodutivel, verificar renv::status(),
-# disponibilidade dos pacotes e um teste real de resolucao do Conda.
+  # Álgebra linear
+  - libblas
+  - liblapack
+  - libopenblas
+  - gsl
+  - glpk
+
+  # Visualização
+  - cairo
+  - fontconfig
+  - freetype
+  - harfbuzz
+  - fribidi
+  - libpng
+  - libtiff
+  - libjpeg-turbo[]

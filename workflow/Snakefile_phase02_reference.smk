@@ -92,7 +92,9 @@ rule mathys_markers:
         top100=PREP + '/markers/mathys2019_top100_markers.tsv',
         top300=PREP + '/markers/mathys2019_top300_markers.tsv',
         top500=PREP + '/markers/mathys2019_top500_markers.tsv',
-        signature300=PREP + '/markers/mathys2019_signature_top300_mean_cpm.tsv'
+        signature100=PREP + '/markers/mathys2019_signature_top100_mean_cpm.tsv',
+        signature300=PREP + '/markers/mathys2019_signature_top300_mean_cpm.tsv',
+        signature500=PREP + '/markers/mathys2019_signature_top500_mean_cpm.tsv'
     log: 'logs/phase02/reference/04_mathys.log'
     shell:
         'mkdir -p logs/phase02/reference && Rscript {input.script:q} > {log:q} 2>&1 '

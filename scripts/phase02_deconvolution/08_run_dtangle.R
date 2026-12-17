@@ -64,6 +64,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # 0) CONFIGURAÇÃO DO ESTUDO (NÃO escolher por significância dos resultados)
 # ──────────────────────────────────────────────────────────────────────────────
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 EXPECTED_TYPES <- c("Ex", "In", "Ast", "Oli", "Opc", "Mic", "End", "Per")
 DATASETS <- c("ROSMAP", "GSE125583", "GSE64810", "GSE68719")
 REGISTRY <- data.table::data.table(
@@ -634,9 +635,9 @@ plot_theme <- function(size = 12) {
           axis.text.x = element_text(color = "#3F444C"),
           legend.position = "bottom")
 }
-save_plot <- function(p, path, width, height, dpi = 185) {
+save_plot <- function(p, path, width, height, dpi = 600) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  ggplot2::ggsave(path, plot = p, width = width, height = height,
+  tcc_export_png_pdf(path, plot = p, width = width, height = height,
                   dpi = dpi, units = "in", limitsize = FALSE, bg = "white")
   data.table(file = path, status = "PASS", error = NA_character_)
 }

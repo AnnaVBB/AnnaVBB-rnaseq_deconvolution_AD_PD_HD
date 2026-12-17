@@ -49,6 +49,7 @@
 # ==============================================================================
 # 1. CONFIGURAÇÕES
 # ==============================================================================
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 CELL_TYPES <- c("Ex", "In", "Ast", "Oli", "Opc", "Mic", "End", "Per")
 TEST_DONORS <- 4L    # leave-one-donor-out em quatro doadores elegíveis
 SEED <- 62026L
@@ -373,7 +374,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
          caption = "Misturas ideais da mesma plataforma: não validam desempenho em bulk real") +
     theme_minimal(base_size = 10) +
     theme(panel.grid.minor = element_blank())
-  ggsave(file.path(plot_dir, "06f_observed_vs_expected.png"), g1, width = 13, height = 11, dpi = 180)
+  tcc_export_png_pdf(file.path(plot_dir, "06f_observed_vs_expected.png"), g1, width = 13, height = 11, dpi = 600)
   g2 <- ggplot(by_type, aes(x = cell_type, y = mean_absolute_error_pp, fill = method)) +
     geom_col(position = position_dodge(width = 0.8), width = 0.7) +
     facet_wrap(~ gene_set) +
@@ -384,7 +385,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
          caption = "Pior desempenho de In/Opc na simulação reforçaria hipótese de não separabilidade") +
     theme_minimal(base_size = 11) +
     theme(panel.grid.minor = element_blank(), legend.title = element_blank())
-  ggsave(file.path(plot_dir, "06f_mean_absolute_error.png"), g2, width = 11, height = 5.5, dpi = 180)
+  tcc_export_png_pdf(file.path(plot_dir, "06f_mean_absolute_error.png"), g2, width = 11, height = 5.5, dpi = 600)
 } else message("ggplot2 não instalado; tabelas foram geradas sem gráficos.")
 
 cat("\n=== 06f: VALIDAÇÃO SINTÉTICA CONCLUÍDA ===\n")

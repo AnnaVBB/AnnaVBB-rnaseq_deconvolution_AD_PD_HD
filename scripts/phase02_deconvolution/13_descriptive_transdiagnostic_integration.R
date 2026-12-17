@@ -116,7 +116,7 @@ if(requireNamespace('ggplot2',quietly=TRUE)){
         x='Diferença caso - controle (pontos percentuais)',y='Tipo celular')+
       ggplot2::theme_minimal(base_size=11)
     ggplot2::ggsave(file.path(OUT,'13_dtangle_effects_by_cohort.png'),gg,
-                    width=12,height=7,dpi=160,bg='white')
+                    width=12,height=7,dpi=600,bg='white')
   }
 }
 writeLines(c('13 nao produz efeito pan-doenca combinado nem p-valor combinado.',

@@ -44,6 +44,7 @@
 #   plots/06e_mean_proportion.png
 # ==============================================================================
 
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 DATASETS <- c("ROSMAP", "GSE125583")
 REFERENCE_VERSION <- "main24"
 CELL_TYPES <- c("Ex", "In", "Ast", "Oli", "Opc", "Mic", "End", "Per")
@@ -349,8 +350,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     ggplot2::theme_minimal(base_size = 10) +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 65, hjust = 1),
                    legend.position = "none", panel.grid.minor = ggplot2::element_blank())
-  ggplot2::ggsave(file.path(plotdir, "06e_zero_heatmap.png"), p0,
-                  width = 13, height = 11, dpi = 180)
+  tcc_export_png_pdf(file.path(plotdir, "06e_zero_heatmap.png"), p0,
+                  width = 13, height = 11, dpi = 600)
 
   meanplot <- copy(summary[cell_type %in% c("Ex", "In", "Oli", "Opc")])
   meanplot[, condition := paste(gene_set, method, sep = " / ")]
@@ -374,8 +375,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     ggplot2::theme_minimal(base_size = 10) +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 65, hjust = 1),
                    legend.position = "none", panel.grid.minor = ggplot2::element_blank())
-  ggplot2::ggsave(file.path(plotdir, "06e_mean_proportion.png"), p1,
-                  width = 13, height = 11, dpi = 180)
+  tcc_export_png_pdf(file.path(plotdir, "06e_mean_proportion.png"), p1,
+                  width = 13, height = 11, dpi = 600)
 } else {
   message("ggplot2 ausente: tabelas foram geradas, gráficos omitidos.")
 }

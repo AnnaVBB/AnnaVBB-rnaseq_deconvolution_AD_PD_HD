@@ -31,6 +31,7 @@
 #   DTANGLE08C_DATASET=GSE64810 Rscript scripts/phase02_deconvolution/08c_dtangle_reference_normalization_sensitivity.R
 # =============================================================================
 
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 suppressPackageStartupMessages({
   library(data.table)
   library(Matrix)
@@ -281,12 +282,12 @@ if (length(results)) {
     geom_col(width=.65) + facet_wrap(~dataset, nrow=2) +
     scale_y_continuous(limits=c(0,100), expand=expansion(mult=c(0,.06))) +
     labs(title="dtangle: sensibilidade da estimativa End + Per",
-         subtitle="Quatro condições metodológicas; nenhuma constitui validação externa",
-         x="Configuração", y="End + Per estimado (%)") +
+         subtitle="Quatro condições metodológicas. Nenhuma constitui validação externa",
+         x="Configuração da referência", y="Fração vascular estimada (%)") +
     theme_minimal(base_size=12) +
     theme(axis.text.x=element_text(angle=30,hjust=1), legend.position="none")
-  tryCatch(ggsave(file.path(OUT, "08c_vascular_by_condition.png"), p,
-                 width=12,height=8,dpi=180),
+  tryCatch(tcc_export_png_pdf(file.path(OUT, "08c_vascular_by_condition.png"), p,
+                 width=12,height=8,dpi=600),
            error=function(e) warning("Falha no grafico: ",conditionMessage(e)))
 }
 checks <- if (length(check_rows)) rbindlist(check_rows,fill=TRUE) else data.table()

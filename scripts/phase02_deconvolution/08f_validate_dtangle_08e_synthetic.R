@@ -49,6 +49,7 @@
 # Saidas: results/deconvolution/dtangle/08f_synthetic_validation/
 # ==============================================================================
 
+source('scripts/visualization/01_export_publication.R', encoding='UTF-8')
 options(stringsAsFactors=FALSE)
 REQUIRED <- c('data.table','Matrix','dtangle','ggplot2')
 MISSING <- REQUIRED[!vapply(REQUIRED, requireNamespace, logical(1), quietly=TRUE)]
@@ -504,14 +505,14 @@ tryCatch({
     labs(title='08f | dtangle: erro absoluto médio da validação LODO',
          subtitle='Oito perfis, todos os genes elegiveis e 100 marcadores automáticos/tipo',
          x='Representação da referência',y='MAE por fração de núcleos (pp)')
-  ggsave(file.path(PLOTS,'08f_mae_global.png'),g1,width=11,height=6.5,dpi=180)
+  tcc_export_png_pdf(file.path(PLOTS,'08f_mae_global.png'),g1,width=11,height=6.5,dpi=600)
 
   g2 <- ggplot(metrics_type,aes(x=cell_type,y=mae_nucleus_pp,fill=reference_mode))+
     geom_col(position=position_dodge(width=.8),width=.7)+
     theme_minimal(base_size=12)+theme(plot.margin=margin(12,20,18,15))+
     labs(title='08f | Erro por tipo celular',subtitle='MAE em pontos percentuais',
          x='Tipo celular',y='MAE da fração de núcleos (pp)',fill='Referência')
-  ggsave(file.path(PLOTS,'08f_mae_by_type.png'),g2,width=13,height=7,dpi=180)
+  tcc_export_png_pdf(file.path(PLOTS,'08f_mae_by_type.png'),g2,width=13,height=7,dpi=600)
 
   g3 <- ggplot(pred[cell_type %in% c('In','Opc','End','Per')],
                aes(x=100*truth_nucleus,y=100*estimated,color=reference_mode))+
@@ -521,8 +522,8 @@ tryCatch({
     labs(title='08f | Recuperação dos tipos celulares críticos',
          subtitle='Linha pontilhada: estimativa igual a verdade; cores: referência',
          x='Fração nuclear conhecida (%)',y='Proporção estimada (%)',color='Referência')
-  ggsave(file.path(PLOTS,'08f_truth_vs_estimated_critical.png'),g3,
-         width=12,height=9,dpi=180)
+  tcc_export_png_pdf(file.path(PLOTS,'08f_truth_vs_estimated_critical.png'),g3,
+         width=12,height=9,dpi=600)
 
   g4 <- ggplot(metrics_type,aes(x=cell_type,y=bias_nucleus_pp,fill=reference_mode))+
     geom_hline(yintercept=0,linetype=2,color='grey45')+
@@ -531,7 +532,7 @@ tryCatch({
     labs(title='08f | Viés sistemático por tipo celular',
          subtitle='Acima de zero = superestimacao; abaixo = subestimacao',
          x='Tipo celular',y='Viés médio (pp)',fill='Referência')
-  ggsave(file.path(PLOTS,'08f_bias_by_type.png'),g4,width=13,height=7,dpi=180)
+  tcc_export_png_pdf(file.path(PLOTS,'08f_bias_by_type.png'),g4,width=13,height=7,dpi=600)
 },error=function(e) {
   plot_status <<- paste('FAIL:',conditionMessage(e))
   warning('Falha apenas nas figuras: ',conditionMessage(e))

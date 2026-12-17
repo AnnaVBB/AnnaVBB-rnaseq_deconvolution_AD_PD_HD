@@ -159,7 +159,7 @@ save_plot <- function(plot_obj, filename, width = 15, height = 9) {
   target <- file.path(PLOTS, filename)
   problem <- tryCatch({
     ggplot2::ggsave(target, plot = plot_obj, width = width, height = height,
-                    dpi = 180, bg = "white", limitsize = FALSE)
+                    dpi = 600, bg = "white", limitsize = FALSE)
     if (!file.exists(target) || is.na(file.info(target)$size) || file.info(target)$size <= 0) {
       stop("Arquivo grafico vazio")
     }
@@ -859,7 +859,7 @@ p100 <- ggplot(comp_100, aes(x = group_label, y = mean_pct, fill = cell_type)) +
 assert_plot_stack_100(p100, nrow(comp_100), nrow(check_100),
                       "09_03b_composicao_100pct")
 file_100 <- file.path(PLOTS, "09_03b_composicao_100pct.png")
-tcc_save_plot(p100, file_100, width_mm = 440, height_mm = 340, dpi = 300)
+tcc_save_plot(p100, file_100, width_mm = 440, height_mm = 340, dpi = 600)
 log_status("plot", basename(file_100), "PASS",
            "Composicao 4 coortes x 3 metodos; 300 dpi, sem reestimacao")
 

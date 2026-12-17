@@ -138,7 +138,7 @@ REF_COUNTS_FILE <- file.path(REF_ROOT, "mathys2019_pathology_free_geneid_counts_
 REF_META_FILE <- file.path(REF_ROOT, "mathys2019_pathology_free_cell_metadata_aligned.tsv")
 STATUS_05_FILE <- Sys.getenv("TCC_BISQUE_STATUS05",
   unset=file.path("results", "phase02", "bulk_preparation", "05_status.tsv"))
-MUSIC2_LONG_FILE <- file.path("results", "deconvolution", "MuSiC2", "06_proportions_long_all.tsv")
+MUSIC2_LONG_FILE <- Sys.getenv("TCC_REPRO_MUSIC_LONG", unset=file.path("results", "deconvolution", "MuSiC2", "06_proportions_long_all.tsv"))
 
 REGISTRY <- data.frame(
   dataset=c("ROSMAP", "GSE125583", "GSE64810", "GSE68719"),
@@ -615,7 +615,7 @@ base_theme <- function() theme_minimal(base_size=12)+
 
 # Salva uma figura e verifica que o PNG existe e não está vazio.
 # Um erro isolado de arquivo gráfico NÃO invalida nem recalcule o ajuste Bisque.
-save_plot_07 <- function(plot_object, path, width, height, dpi=170L) {
+save_plot_07 <- function(plot_object, path, width, height, dpi=600L) {
   dir.create(dirname(path), recursive=TRUE, showWarnings=FALSE)
   error_message <- tryCatch({
     ggplot2::ggsave(filename=path, plot=plot_object,

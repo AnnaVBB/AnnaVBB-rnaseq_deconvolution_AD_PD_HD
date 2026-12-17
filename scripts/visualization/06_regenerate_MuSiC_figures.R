@@ -74,7 +74,7 @@ if (!is.null(a)) {
     coord_flip() + facet_wrap(~cell_type,ncol=2) +
     labs(title='MuSiC e MuSiC2: estimativas exatamente zero',
          x='Coorte / referência / grupo',y='Estimativas iguais a zero (%)',fill='Método',
-         caption='Auditoria de In/Opc; zero estimado não significa ausência celular.') +
+         caption='Auditoria de In/Opc. Zero estimado não significa ausência celular.') +
     theme_music()
   save_figure('06c','06c_zero_fraction_MuSiC_vs_MuSiC2.png',p,13,7.8)
 }
@@ -91,7 +91,7 @@ if (!is.null(b)) {
       scale_colour_manual(values=CONDITION_COLORS) +
       labs(title=paste('Concordância MuSiC vs MuSiC2 —',ds),
            x='MuSiC convencional (%)',y='MuSiC2 (%)',colour='Grupo',
-           caption='Comparações pareadas; eixos livres por tipo celular.') + theme_music()
+           caption='Comparações pareadas com eixos livres por tipo celular.') + theme_music()
     save_figure('06c',paste0('06c_concordance_',ds,'.png'),p,14,8.5)
   }
 }
@@ -108,7 +108,7 @@ if(!is.null(a)) {
     scale_y_continuous(limits=c(0,100)) +
     labs(title='MuSiC: zeros por painel de marcadores',
          x='Painel de marcadores',y='Estimativas exatamente zero (%)',fill='Marcadores',
-         caption='Controles apenas; sensibilidade do algoritmo, não acurácia externa.') +
+         caption='Apenas controles. Sensibilidade do algoritmo, não acurácia externa.') +
     theme_music(12)
   save_figure('06d','06d_marker_sensitivity.png',p,14.5,10)
 }
@@ -125,7 +125,7 @@ if(!is.null(a)) {
     scale_y_continuous(limits=c(0,100)) +
     labs(title='MuSiC/NNLS: zeros por seleção de genes',
          x='Genes / estimador',y='Estimativas exatamente zero (%)',
-         caption='Controles; comparação metodológica, sem validação externa.') +
+         caption='Comparação metodológica entre controles, sem validação externa.') +
     theme_music(11) + theme(axis.text.x=element_text(angle=55,hjust=1,size=8))
   save_figure('06e','06e_zero_fraction.png',p,16,13)
   dt <- a[cell_type %in% c('Ex','In','Oli','Opc')]
@@ -134,7 +134,7 @@ if(!is.null(a)) {
     scale_fill_manual(values=SETTING_COLORS,guide='none') +
     labs(title='MuSiC/NNLS: composição média por configuração',
          x='Genes / estimador',y='Proporção média estimada (%)',
-         caption='Escalas Y independentes; não equivale a validação de exatidão.') +
+         caption='Escalas Y independentes. Não equivale à validação de exatidão.') +
     theme_music(11)+theme(axis.text.x=element_text(angle=55,hjust=1,size=8))
   save_figure('06e','06e_mean_proportion.png',p2,15,11)
 }
@@ -148,7 +148,7 @@ if(!is.null(a)) {
     facet_wrap(~gene_set) + scale_fill_manual(values=METHOD_COLORS) +
     labs(title='MuSiC: erro absoluto nas misturas sintéticas',
          x='Tipo celular',y='Erro absoluto médio (pontos percentuais)',fill='Método',
-         caption='Validação interna derivada da referência; não demonstra precisão em bulk real.') +
+         caption='Validação interna derivada da referência. Não demonstra precisão em bulk real.') +
     theme_music()
   save_figure('06f','06f_synthetic_mae.png',p,12,7.5)
 }
@@ -195,7 +195,7 @@ for(mode in c('full')) {
     labs(title='Auditoria sintética MuSiC versus MuSiC2',
          subtitle='Erro absoluto médio em relação à composição nuclear simulada',
          x='Tipo celular',y='Erro absoluto médio (pontos percentuais)',fill='Método',
-         caption='MAE agregada por cenário; não generalizar para RNA-seq bulk real.') +
+         caption='MAE agregado por cenário. Não generalizar para RNA-seq bulk real.') +
     theme_music(11) + theme(axis.text.x=element_text(angle=35,hjust=1))
   save_figure('06g','06g_mae_by_scenario.png',p,15,10)
 }

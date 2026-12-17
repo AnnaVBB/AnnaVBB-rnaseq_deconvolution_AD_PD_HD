@@ -121,7 +121,7 @@ p <- ggplot(long,aes(x=sample_label,y=n,fill=group_color,group=case_status))+
   scale_fill_manual(values=DISEASE_COLORS,drop=FALSE)+
   scale_y_continuous(expand=expansion(mult=c(0,.13)))+
   labs(title='Amostras utilizadas nos modelos ajustados',
-       subtitle='GSE125583: 288 amostras nos modelos; ROSMAP é validação independente.',
+       subtitle='GSE125583: 288 amostras nos modelos. ROSMAP: coorte de validação.',
        x='Coorte',y='Número de amostras',fill='Grupo')+
   THEME+theme(axis.text.x=element_text(angle=20,hjust=1))
 save_plot(p,'10_01_adjusted_sample_sizes',15.5,7.5)
@@ -147,7 +147,7 @@ p <- ggplot(z,aes(x=effect,y=item,color=cell_type))+
   facet_wrap(~panel,ncol=4,scales='free_x')+
   scale_color_manual(values=PLOT_PALETTES$cell)+
   labs(title='Efeitos ajustados por algoritmo, coorte e tipo celular',
-       subtitle='Intervalos 95% e estimativas HC3; tipos colapsados não são mostrados como efeitos válidos.',
+       subtitle='Estimativas e IC de 95% com HC3. Tipos colapsados não são mostrados como efeitos válidos.',
        x='Casos − controles (pontos percentuais)',y='Tipo celular')+
   guides(color='none')+THEME
 save_plot(p,'11_03_all_methods_adjusted',21,14)
@@ -162,8 +162,8 @@ p <- ggplot(zc,aes(x=effect,y=item,color=cell_type))+
   facet_grid(scale~cohort,scales='free_x')+
   scale_color_manual(values=PLOT_PALETTES$cell)+
   labs(title='Sensibilidade CLR do dtangle — tipos celulares',
-       subtitle='Coeficientes em escala log-ratio; NÃO são pontos percentuais. Variações de pseudocontagem são análises separadas.',
-       x='Coeficiente ajustado CLR (escala log-ratio)',y='Tipo celular')+
+       subtitle='Coeficientes em escala logarítmica de razões, não em pontos percentuais. Pseudocontagens avaliadas separadamente.',
+       x='Coeficiente ajustado CLR (logaritmo de razões)',y='Tipo celular')+
   guides(color='none')+THEME
 save_plot(p,'11_04_dtangle_clr_sensitivity',19,11.5)
 
@@ -188,7 +188,7 @@ p <- ggplot(z,aes(x=effect,y=item,color=group_type))+
   facet_wrap(~panel,ncol=4,scales='free_x')+
   scale_color_manual(values=PLOT_PALETTES$cell_group)+
   labs(title='Agrupamentos celulares — modelos ajustados por método',
-       subtitle='Agrupamentos somados por amostra e modelos reajustados; não somar p-valores ou efeitos dos tipos individuais.',
+       subtitle='Agrupamentos somados por amostra e modelos reajustados. Não somar p-valores ou efeitos individuais.',
        x='Casos − controles (pontos percentuais)',y='Agrupamento')+
   guides(color='none')+THEME
 save_plot(p,'11b_03_grouped_all_methods',21,13)
@@ -202,8 +202,8 @@ p <- ggplot(z,aes(x=effect,y=item,color=group_type))+
   facet_grid(scale~cohort,scales='free_x')+
   scale_color_manual(values=PLOT_PALETTES$cell_group)+
   labs(title='Sensibilidade CLR — agrupamentos celulares (dtangle)',
-       subtitle='Coeficientes CLR (log-ratio), não pontos percentuais; os cinco compartimentos incluem Ast e Mic.',
-       x='Coeficiente ajustado CLR (escala log-ratio)',y='Agrupamento')+
+       subtitle='Coeficientes CLR em escala logarítmica de razões, não em pontos percentuais. Cinco compartimentos, incluindo Ast e Mic.',
+       x='Coeficiente ajustado CLR (logaritmo de razões)',y='Agrupamento')+
   guides(color='none')+THEME
 save_plot(p,'11b_04_grouped_clr_sensitivity',18,10)
 

@@ -353,8 +353,8 @@ for(sc in names(AD_SCENARIOS)) {
            color=if(fa=='cell')'Tipo celular' else 'Compartimento',shape='Teste de conjuncao') +
       tcc_theme()
     tcc_assert_axes(pp)
-    tcc_save_plot(pp,file.path(PLOTS,paste0('14_',sc,'_',fa,'_GLS_300dpi.png')),
-                  width_mm=185,height_mm=125)
+    tcc_save_plot(pp,file.path(PLOTS,paste0('14_',sc,'_',fa,'_GLS_600dpi.png')),
+                  width_mm=185,height_mm=125,dpi=600)
   }
 }
 
@@ -380,7 +380,7 @@ writeLines(c(
  '- MuSiC2: In/Opc degenerados, nao resgatados pela agregacao; baixa abundancia de End/Per e Mic exige cautela.',
  '- Sem correcao da incerteza das fracoes de entrada (deconvolucao).',
  '- Conferir que o arquivo 09 harmonizado realmente utiliza dtangle 08e pooled_counts antes da interpretacao final.',
- '- Graficos padronizados do script 14 usam o modulo 00_plot_style.R, resolucao >=300 dpi, eixos nomeados, cores constantes por tipo celular.',
+ '- Graficos padronizados do script 14 usam o modulo 00_plot_style.R, resolucao >=600 dpi, eixos nomeados, cores constantes por tipo celular.',
  ''),file.path(OUT,'14_METHODS_AND_LIMITATIONS.md'))
 writeLines(capture.output(sessionInfo()),file.path(OUT,'14_sessionInfo.txt'))
 cat('14 CONCLUIDO | entradas reproduzidas, covariancia HD/PD calculada; resultados em: ',OUT,'\n',sep='')

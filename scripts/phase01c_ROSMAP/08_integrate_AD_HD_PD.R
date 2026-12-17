@@ -902,7 +902,7 @@ plot_threeway_venn <- function(
     plot = p,
     width = 11,
     height = 8.5,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 
@@ -1294,7 +1294,7 @@ plot_pairwise_effects <- function(
     p,
     width = 8.6,
     height = 7,
-    dpi = 300,
+    dpi = 600,
     bg = "white"
   )
 }
@@ -1745,7 +1745,7 @@ run_candidate <- function(candidate, validation_id) {
       theme(plot.background = element_rect(fill = "white", color = NA))
     tcc_ggsave(file.path(plot_dir, paste0(validation_id,
                                      "_validation_transdiagnostic_AD_", model, ".png")),
-           p, width = 8, height = 7, dpi = 300, bg = "white")
+           p, width = 8, height = 7, dpi = 600, bg = "white")
   }
   make_validation_scatter("main")
   if (!is.null(VAL_ADJ)) make_validation_scatter("adjusted")

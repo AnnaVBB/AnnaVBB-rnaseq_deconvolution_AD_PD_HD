@@ -41,7 +41,7 @@ if (anyDuplicated(toupper(all_colors))) {
 }
 
 TCC_STYLE <- list(
-  dpi = 300L,
+  dpi = 600L,
   width_mm = 180,
   height_mm = 120,
   base_size = 11,

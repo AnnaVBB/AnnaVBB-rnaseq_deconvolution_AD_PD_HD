@@ -1467,7 +1467,7 @@ tcc_ggsave(
   plot = p_samples,
   width = 7,
   height = 5,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1535,7 +1535,7 @@ tcc_ggsave(
   plot = p_testable,
   width = 7,
   height = 5,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1641,7 +1641,7 @@ tcc_ggsave(
   plot = p_deg,
   width = 8,
   height = 5.5,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1768,7 +1768,7 @@ tcc_ggsave(
   plot = p_effect,
   width = 8.5,
   height = 7,
-  dpi = 300
+  dpi = 600
 )
 
 

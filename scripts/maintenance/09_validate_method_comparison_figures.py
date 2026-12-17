@@ -37,8 +37,14 @@ def png_info(p):
 
 with manifest.open(encoding='utf-8', newline='') as f:
     rows = list(csv.DictReader(f, delimiter='\t'))
-if len(rows) != 6 or any(r.get('status') != 'PASS' for r in rows):
-    raise SystemExit(f'Invalid manifest: {len(rows)} rows / expected 6 PASS')
+expected = {
+    '09_01_spearman_concordance', '09_02_between_method_mae', '09_03_zero_fraction',
+    '09_04_unadjusted_case_control', '09_05_dtangle_08g_minus_08e',
+    '09_06_direction_agreement', '09_07_heatmap_sd',
+}
+if (len(rows) != len(expected) or {r.get('figure') for r in rows} != expected
+        or any(r.get('status') != 'PASS' for r in rows)):
+    raise SystemExit(f'Invalid manifest: {len(rows)} rows / expected 7 named PASS')
 
 out = []
 for row in rows:
@@ -65,4 +71,4 @@ with out_path.open('w', encoding='utf-8', newline='') as f:
     writer.writerows(out)
 if any(r['status'] != 'PASS' for r in out):
     raise SystemExit('FAIL: one or more figure exports are invalid')
-print(f'PASS: 6/6 PNG 600dpi + PDF. Audit: {out_path}')
+print(f'PASS: {len(expected)}/{len(expected)} PNG 600dpi + PDF. Audit: {out_path}')

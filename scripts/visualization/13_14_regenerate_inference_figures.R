@@ -60,7 +60,7 @@ forest<-function(sc,fam,name,w,h){
     scale_color_manual(values=colors)+
     scale_shape_manual(values=c('Sem conjunção BH'=1,'Conjunção BH < 0,05'=16),drop=FALSE)+
     labs(title=paste('Efeito conjunto AD–HD–PD |',scenario),
-      subtitle='GLS de efeito comum (IC 95%) com dependência HD–PD; conjunção direcional BH é um teste distinto.',
+      subtitle='GLS de efeito comum (IC 95%) com dependência HD–PD. A conjunção direcional BH é um teste distinto.',
       x='Efeito médio GLS (pontos percentuais de RNA relativo)',
       y=if(fam=='cell')'Tipo celular' else 'Agrupamento celular',shape='Teste de conjunção')+
     guides(color='none')+THEME
@@ -100,7 +100,7 @@ p<-ggplot(u,aes(x=neglog10q,y=endpoint_label,shape=correction))+
   facet_grid(family~scenario_label,scales='free_y',space='free_y')+
   scale_shape_manual(values=c(BH=16,BY=1))+
   labs(title='Conjunção direcional nas três doenças — dtangle',
-    subtitle='BH e BY por família de testes; linha representa FDR = 0,05. Não confundir com p do GLS.',
+    subtitle='BH e BY por família de testes. Linha indica FDR = 0,05, não o valor de p do GLS.',
     x='−log10(FDR do teste de conjunção)',y='Tipo/agrupamento celular',shape='Correção')+
   THEME
 save_plot(p,'14_06_directional_conjunction_BH_BY',17,12)
@@ -114,7 +114,7 @@ p<-ggplot(cz,aes(x=correlation_HD_PD,y=endpoint_label))+
   geom_point(color='#264653',size=3)+
   facet_grid(family~.,scales='free_y',space='free_y')+
   labs(title='Dependência HD–PD induzida por controles compartilhados',
-    subtitle='Correlação entre componentes HC3 dos efeitos; 44 controles compartilhados.',
+    subtitle='Correlação entre componentes HC3 dos efeitos (44 controles compartilhados).',
     x='Correlação dos efeitos estimados HD–PD',y='Tipo/agrupamento celular')+THEME
 save_plot(p,'14_07_shared_control_correlation',14,9)
 # AD scenario sensitivity (same HD/PD), only comparable within same endpoint.
@@ -129,7 +129,7 @@ p<-ggplot(q,aes(x=difference,y=endpoint_label))+
   geom_point(size=3,color='#7B2CBF')+
   facet_grid(family~.,scales='free_y',space='free_y')+
   labs(title='Sensibilidade à troca da coorte de Alzheimer — dtangle',
-    subtitle='Diferença descritiva entre GLS com ROSMAP e GLS com GSE125583; não é teste formal entre cenários.',
+    subtitle='Diferença descritiva entre GLS com ROSMAP e com GSE125583. Não é teste formal entre cenários.',
     x='GLS com ROSMAP − GLS com GSE125583 (pontos percentuais)',
     y='Tipo/agrupamento celular')+THEME
 save_plot(p,'14_08_ad_scenario_shift',15,9)

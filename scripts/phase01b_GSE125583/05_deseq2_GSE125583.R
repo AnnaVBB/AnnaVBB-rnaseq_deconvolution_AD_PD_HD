@@ -1369,7 +1369,7 @@ tcc_ggsave(
   plot = p_ma,
   width = 8,
   height = 6,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -1586,7 +1586,7 @@ tcc_ggsave(
   plot = p_volcano,
   width = 9,
   height = 7,
-  dpi = 300
+  dpi = 600
 )
 
 
@@ -2231,7 +2231,7 @@ tcc_ggsave(
   plot = p_model_comparison,
   width = 8,
   height = 7,
-  dpi = 300
+  dpi = 600
 )
 
 

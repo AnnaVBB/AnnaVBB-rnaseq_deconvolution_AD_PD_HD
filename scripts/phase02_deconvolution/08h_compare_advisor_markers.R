@@ -26,6 +26,7 @@ if (!requireNamespace('data.table', quietly=TRUE)) stop('Instale data.table no a
 suppressPackageStartupMessages(library(data.table))
 ROOT <- normalizePath(Sys.getenv('DECONV_ROOT', '.'), mustWork = TRUE)
 P <- function(...) file.path(ROOT, ...)
+source(P('scripts','visualization','01_export_publication.R'), encoding='UTF-8')
 CELLS <- c('Ex','In','Ast','Oli','Opc','Mic','End','Per')
 TEACHER <- P('data','reference','mathys2019','orientador_markers')
 OUT <- P('results','deconvolution','dtangle','08h_comparacao_marcadores_orientador')
@@ -260,7 +261,7 @@ if (requireNamespace('ggplot2',quietly=TRUE) && nrow(result)>0) {
            subtitle='Universos gênicos distintos; comparação de listas observadas, não acurácia',
            x='Tipo celular',y='Jaccard')+theme_minimal(base_size=10)+
       theme(legend.position='bottom')
-    ggplot2::ggsave(file.path(OUT,'08h_jaccard_dtangle.png'),g,width=13,height=7,dpi=160,bg='white')
+    tcc_export_png_pdf(file.path(OUT,'08h_jaccard_dtangle.png'),g,width=13,height=7,dpi=600,bg='white')
   }
 }
 

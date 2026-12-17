@@ -4,6 +4,10 @@ data/raw/*.fastq.gz
 data/raw/*.fq
 data/raw/*.fq.gz
 
+# Dados de acesso controlado
+/data/raw/ROSMAP/
+/data/reference/mathys2019/
+
 # Arquivos grandes de alinhamento
 *.bam
 *.sam
@@ -48,5 +52,57 @@ Thumbs.db
 # Matrizes brutas do ROSMAP
 /data/raw/ROSMAP/
 
+# Backups locais
+/backups/
+
 # Backups compactados locais
 /backups/*.tar.gz
+
+# FASTQ em qualquer subdiretorio
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+
+# Bibliotecas e cache locais do renv
+/renv/library/
+/renv/staging/
+/renv/cache/
+/renv/sandbox/
+/renv/cellar/
+/renv/local/
+
+# Backups e arquivos temporarios
+/backups/
+*.bak
+*.tmp
+*.swp
+*~
+
+# Credenciais locais
+.env
+.env.*
+!.env.example
+.Renviron
+.synapseConfig
+credentials.json
+
+# Objetos de dados R
+*.rds
+*.RDS
+*.rda
+
+# Resultados e dados processados
+/results/
+/data/processed/
+/logs/
+
+# Arquivos locais de reproducao e manutencao
+/workflow/manifests/music2_GSE68719_sample_order.tsv
+/tcc_correcao_figuras_portugues.zip
+/tcc_pipeline_revisao.zip
+/revisao_final_pipeline.zip
+
+# Local review packages (not analysis inputs)
+/tcc_pipeline_atualizado.zip
+/tcc_finalizacao_etapa1.zip

@@ -2,8 +2,9 @@
 # This replaces the OBSOLETE root workflow/Snakefile; all original stage files
 # remain available and runnable individually.
 #
-# Main analysis: phases 01, 01b, 01c + Mathys preparation + frozen-result audits.
-# Not full-from-FASTQ: all methods/adjusted-model historical TSVs are inputs.
+# Main analysis: phases 01, 01b, 01c, Mathys preparation, isolated scientific reproduction,
+# comparison to preserved historical outputs, figure audits and reports.
+# Not full-from-FASTQ or independent of historical results and approved metadata.
 # Optional: phase02_bmind (read-only, never MCMC).
 #
 # The independent modules isolate Python globals such as BASE, SC and STYLE.
@@ -15,6 +16,9 @@ min_version('6.0')
 # Main target must be first, before imported rule definitions.
 rule all:
     input:
+        'results/reproduction_phase02/results/deconvolution/Integrated_Comparison/13_transdiagnostico_descritivo',
+        'results/reproduction_phase02/results/deconvolution/Integrated_Comparison/13b_integracao_AD_main_ROSMAP_validacao',
+        'results/reproduction_phase02/transcriptomic_integration',
         'results/workflow/final_pipeline_audit.tsv',
         'results/workflow/final_pipeline_summary.md',
         'results/reports/01_phase01_complete.html',
@@ -123,8 +127,15 @@ rule phase02_bmind:
         'results/phase02/bMIND_pilot/diagnostics/12_mcmc_by_stage_component.tsv',
         'results/phase02/bMIND_pilot/figures/12_figure_audit.tsv'
 
+# Public target for the technical and scientific validation already defined.
+rule validation:
+    input:
+        'results/workflow/final_pipeline_audit.tsv',
+        'results/workflow/final_pipeline_summary.md'
+
 rule audit_global_pipeline:
     input:
+        reproduction='results/reproduction_phase02/comparison_with_historical.tsv',
         p01='results/phase01/core/visualization/phase01_png_audit.tsv',
         p01b='results/phase01/GSE125583/visualization/phase01b_figures_audit.tsv',
         p01c='results/phase01/ROSMAP/visualization/phase01c_figures_audit.tsv',
@@ -161,3 +172,48 @@ rule figures_phase02:
         'results/phase02/method_comparison/figures/09_figure_audit.tsv',
         'results/phase02/adjusted_models/figures/10_11_figure_audit.tsv',
         'results/phase02/transdiagnostic_inference/figures/13_14_figure_audit.tsv'
+
+# =============================================================================
+# Integracao transcriptomica final AD-HD-PD e validacao ROSMAP
+# =============================================================================
+
+rule integrate_transdiagnostic_expression:
+    input:
+        script="scripts/phase01b_GSE125583/08_integrate_AD_HD_PD_GSE125583.R",
+        style="scripts/visualization/00_plot_style.R",
+
+        ad="results/phase01/GSE125583/deseq2/GSE125583_deseq2_results.tsv",
+        hd="results/phase01/core/deseq2/HD_deseq2_results.tsv",
+        pd="results/phase01/core/deseq2/PD_deseq2_results.tsv",
+
+        rosmap="results/phase01/ROSMAP/deseq2/ROSMAP_deseq2_results.tsv",
+        rosmap_adjusted="results/phase01/ROSMAP/deseq2/ROSMAP_deseq2_results_adjusted.tsv"
+
+    output:
+        universe="results/phase01/transdiagnostic_validation/tables/final_testable_universe_summary.tsv",
+        integration="results/phase01/transdiagnostic_validation/tables/final_AD_HD_PD_integration_summary.tsv",
+        pairwise="results/phase01/transdiagnostic_validation/tables/final_pairwise_overlap_summary.tsv",
+        regions="results/phase01/transdiagnostic_validation/tables/final_threeway_regions.tsv",
+        effects="results/phase01/transdiagnostic_validation/tables/final_common_universe_effects_AD_HD_PD.tsv",
+
+        ad_hd="results/phase01/transdiagnostic_validation/tables/final_primary_shared_AD_HD.tsv",
+        ad_pd="results/phase01/transdiagnostic_validation/tables/final_primary_shared_AD_PD.tsv",
+        hd_pd="results/phase01/transdiagnostic_validation/tables/final_primary_shared_HD_PD.tsv",
+        triple="results/phase01/transdiagnostic_validation/tables/final_primary_shared_AD_HD_PD.tsv",
+        ad_shared="results/phase01/transdiagnostic_validation/tables/final_AD_primary_shared_with_HD_or_PD.tsv",
+
+        validation="results/phase01/transdiagnostic_validation/ROSMAP_validation/ROSMAP_validation_summary.tsv",
+        validation_genes="results/phase01/transdiagnostic_validation/ROSMAP_validation/ROSMAP_validation_transdiagnostic_AD_genes.tsv",
+
+        report="results/phase01/transdiagnostic_validation/08_finalize_AD_HD_PD_integration_ROSMAP_validation.txt",
+        session="results/phase01/transdiagnostic_validation/08_sessionInfo.txt"
+
+    log:
+        "logs/phase01/08_transdiagnostic_integration.log"
+
+    shell:
+        "mkdir -p logs/phase01 && "
+        "Rscript {input.script:q} > {log:q} 2>&1"
+
+# Scientific reproduction in an isolated workspace; included via the global audit.
+include: "Snakefile_reproduce_phase02.smk"

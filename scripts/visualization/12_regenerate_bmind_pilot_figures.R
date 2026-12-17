@@ -7,6 +7,10 @@ suppressPackageStartupMessages({
     stop('Install data.table and ggplot2 before rendering')
   library(data.table); library(ggplot2)
 })
+# Os rótulos científicos são UTF-8; não aceitar uma sessão com codificação incompatível.
+if (!isTRUE(l10n_info()[["UTF-8"]]) || !capabilities("cairo")) {
+  stop("As figuras em português exigem uma sessão UTF-8 e suporte a Cairo.")
+}
 old_root <- 'results/deconvolution/bMIND_pilot'
 out <- 'results/phase02/bMIND_pilot/figures'
 dir.create(out, recursive=TRUE, showWarnings=FALSE)
@@ -38,15 +42,16 @@ load_file <- function(stage, fname, required) {
 cell_palette <- c(Ex='#0072B2',In='#D55E00',Ast='#009E73',Oli='#CC79A7',
                   Opc='#E69F00',Mic='#56B4E9',End='#7F3C8D',Per='#8C564B')
 base_theme <- function() theme_bw(base_size=15)+theme(
-  plot.title=element_text(face='bold',size=16),panel.grid.minor=element_blank(),
+  plot.title=element_text(face='bold',size=16),
+  plot.subtitle=element_text(size=12,lineheight=1.1),panel.grid.minor=element_blank(),
   legend.position='bottom',plot.margin=margin(12,18,12,12))
 export <- function(stage, name, p, src, width=11, height=7) {
   png <- file.path(out,paste0(name,'.png'))
   pdf <- file.path(out,paste0(name,'.pdf'))
   ggplot2::ggsave(png,p,width=width,height=height,units='in',dpi=600,
+    limitsize=FALSE,bg='white',device='png',type='cairo')
+  ggplot2::ggsave(pdf,p,width=width,height=height,units='in',device=grDevices::cairo_pdf,
     limitsize=FALSE,bg='white')
-  ggplot2::ggsave(pdf,p,width=width,height=height,units='in',device='pdf',
-    limitsize=FALSE,bg='white',useDingbats=FALSE)
   add(stage,name,src,png,pdf,'GENERATED','')
 }
 # 12: input-fraction readiness is a diagnostic, NOT a claim of MCMC convergence.
@@ -59,9 +64,9 @@ if (is.null(x$df)) add('12','12_fraction_readiness',x$path,state='SKIP',reason=x
     p <- ggplot(d,aes(cell_type,mean_pct,fill=cell_type))+geom_col(width=.72,color='#262626')+
       geom_hline(yintercept=5,linetype='dashed',color='#555555')+
       scale_fill_manual(values=cell_palette,drop=FALSE)+guides(fill='none')+
-      labs(title='bMIND pilot: fractions supplied to the model',
-           subtitle='Historical inputs; dashed line marks 5% mean RNA fraction',
-           x='Cell type',y='Mean estimated RNA fraction (%)')+base_theme()
+      labs(title='Piloto do bMIND: frações de entrada do modelo',
+           subtitle='Entradas históricas. Linha tracejada indica 5% da fração média de RNA',
+           x='Tipo celular',y='Fração média estimada de RNA (%)')+base_theme()
     export('12','12_fraction_readiness',p,x$path,11,7)
   }
 }
@@ -76,8 +81,8 @@ for (st in c('12b','12c')) {
   if (!nrow(d)) {add(st,name,x$path,state='SKIP',reason='No finite diagnostics');next}
   p <- ggplot(d,aes(rhat_classic,ess_combined,color=component))+geom_point(alpha=.42,size=1.7)+
        geom_vline(xintercept=1.01,linetype='dashed')+scale_y_log10()+
-       labs(title=paste('bMIND',st,'— MCMC diagnostics'),subtitle='Classic Rhat and combined ESS; diagnostic only',
-            x='Classic potential scale-reduction factor (Rhat)',y='Combined effective sample size (log scale)',color='Component')+base_theme()
+       labs(title=paste('bMIND',st,'— diagnósticos de MCMC'),subtitle='R-hat clássico e ESS combinado para fins diagnósticos',
+            x='Fator potencial de redução de escala (R-hat clássico)',y='Tamanho efetivo combinado da amostra (escala logarítmica)',color='Componente')+base_theme()
   export(st,name,p,x$path,12,7)
 }
 # 12d-12f: residual summaries are ONE ROW PER GENE x PRIOR x MCMC CHAIN.
@@ -104,10 +109,11 @@ for (st in c('12d','12e','12f')) {
       geom_point(position=position_jitter(width=.09,height=0,seed=1204),
                  alpha=.70,size=2,color='#525252')+
       facet_wrap(~gene,nrow=1,scales='fixed')+
-      labs(title='bMIND 12d — residual variance prior sensitivity',
-           subtitle='Each panel is one gene; points are chain-level posterior medians',
-           x='Residual prior configuration',
-           y='Median posterior residual variance')+
+      scale_x_discrete(labels=function(x) ifelse(x=='original','Original',x))+
+      labs(title='bMIND 12d — sensibilidade à distribuição a priori da variância residual',
+           subtitle='Cada painel representa um gene. Pontos indicam medianas a posteriori por cadeia',
+           x='Configuração a priori da variância residual',
+           y='Mediana a posteriori da variância residual')+
       base_theme()+theme(axis.text.x=element_text(angle=25,hjust=1))
     export(st,name,p,x$path,14,7)
   } else {
@@ -123,10 +129,10 @@ for (st in c('12d','12e','12f')) {
       geom_boxplot(outlier.shape=NA,fill='#D8D8D8',color='#3B3B3B',width=.52)+
       geom_point(position=position_jitter(width=.12,height=0,seed=1205),
                  alpha=.78,size=2,color='#525252')+
-      labs(title=paste('bMIND',st,'— residual variance by gene'),
-           subtitle=paste0('Prior ',prior_name,
-             '; each point is one MCMC chain; boxes summarize chains within each gene'),
-           x='Gene (technical pilot)',y='Median posterior residual variance')+
+      labs(title=paste('bMIND',st,'— variância residual por gene'),
+           subtitle=paste0('Distribuição a priori: ',prior_name,
+             '; cada ponto representa uma cadeia de MCMC\nCaixas resumem as cadeias por gene'),
+           x='Gene (piloto técnico)',y='Mediana a posteriori da variância residual')+
       base_theme()+theme(axis.text.x=element_text(angle=45,hjust=1))
     export(st,name,p,x$path,if(st=='12f') 15 else 12,7.5)
   }
@@ -142,9 +148,9 @@ for (st in c('12e','12f')) {
   p<-ggplot(d,aes(rhat,ess_bulk,color=component))+geom_point(alpha=.45,size=1.6)+
       geom_vline(xintercept=1.01,linetype='dashed')+
       geom_hline(yintercept=400,linetype='dotted')+scale_y_log10()+
-      labs(title=paste('bMIND',st,'— posterior diagnostic screen'),
-           subtitle='Descriptive thresholds only; not a biological validation',
-           x='Rank-normalized Rhat',y='Bulk ESS (log scale)',color='Component')+base_theme()
+      labs(title=paste('bMIND',st,'— avaliação diagnóstica a posteriori'),
+           subtitle='Limiares descritivos. Não constituem validação biológica',
+           x='R-hat normalizado por postos',y='ESS da parte central da distribuição (escala logarítmica)',color='Componente')+base_theme()
   export(st,name,p,x$path,12,7)
 }
 # 12f: stratified gene panel - discrete bins used during technical selection.
@@ -160,10 +166,10 @@ if (is.null(x$df)) add('12f','12f_stratified_panel',x$path,state='SKIP',reason=x
       geom_text(aes(label=n),size=7,color='#111111')+
       scale_x_discrete(drop=FALSE)+scale_y_discrete(drop=FALSE)+
       coord_equal()+
-      labs(title='bMIND 12f — technical panel stratification',
-        subtitle=paste0('Expression tertiles × within-expression variability tertiles\n',
-                        'Counts indicate selected genes (total n = ',nrow(d),')'),
-        x='Expression tertile',y='Variability tertile')+
+      labs(title='bMIND 12f — estratificação do painel técnico',
+        subtitle=paste0('Tercis de expressão × tercis de variabilidade dentro de cada tercil de expressão\n',
+                        'Contagens indicam genes selecionados (total n = ',nrow(d),')'),
+        x='Tercil de expressão',y='Tercil de variabilidade')+
       base_theme()+theme(plot.subtitle=element_text(size=13,lineheight=1.1),
                          plot.margin=margin(18,22,18,22))
     export('12f','12f_stratified_panel',p,x$path,12,8)

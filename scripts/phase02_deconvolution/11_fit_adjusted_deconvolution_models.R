@@ -263,7 +263,7 @@ if(length(rows)) {
            subtitle='Estimativas relativas; 95% CI robusto; apenas termos aprovados; NA não plotados',
            x='Efeito caso vs controle (pontos percentuais)',y='Tipo celular')+
       theme_minimal(base_size=11)+theme(legend.position='bottom',strip.text=element_text(face='bold'))
-   ggsave(file.path(PLOTS,'11_adjusted_effects_HC3.png'),g,width=13,height=9,dpi=170,bg='white')
+   ggsave(file.path(PLOTS,'11_adjusted_effects_HC3.png'),g,width=13,height=9,dpi=600,bg='white')
  }
 }
 WR(rbindlist(status,fill=TRUE),'11_status.tsv')

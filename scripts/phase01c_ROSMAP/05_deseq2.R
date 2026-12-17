@@ -36,31 +36,31 @@
 # 0. PACOTES
 # ==============================================================================
 
-required_packages <- c(
-  "data.table",
-  "DESeq2",
-  "SummarizedExperiment",
-  "ggplot2",
-  "pheatmap"
-)
+# Sem argumentos: análise completa original. Com --volcano-only: só figuras.
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) > 0L && !identical(args, "--volcano-only")) {
+  stop("Uso: Rscript scripts/phase01c_ROSMAP/05_deseq2.R [--volcano-only]")
+}
+volcano_only <- identical(args, "--volcano-only")
 
+required_packages <- c("data.table", "ggplot2", "ggrepel")
+if (!volcano_only) {
+  required_packages <- c(required_packages, "DESeq2", "SummarizedExperiment", "pheatmap")
+}
 missing_packages <- required_packages[
   !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
 ]
-
-if (length(missing_packages) > 0) {
-  stop(
-    "Pacotes necessários não instalados: ",
-    paste(missing_packages, collapse = ", ")
-  )
+if (length(missing_packages) > 0L) {
+  stop("Pacotes necessários não instalados: ", paste(missing_packages, collapse = ", "))
 }
-
 suppressPackageStartupMessages({
   library(data.table)
-  library(DESeq2)
-  library(SummarizedExperiment)
+  if (!volcano_only) {
+    library(DESeq2)
+    library(SummarizedExperiment)
+  }
   library(ggplot2)
-  library(pheatmap)
+  if (!volcano_only) library(pheatmap)
 })
 
 
@@ -82,7 +82,7 @@ NOMINAL_P <- 0.05
 NOMINAL_LFC <- 1.00
 
 HEATMAP_TOP_N <- 50L
-VOLCANO_LABEL_N <- 12L
+VOLCANO_LABEL_N <- 10L
 
 
 # ==============================================================================
@@ -467,6 +467,122 @@ summarize_model <- function(x, model_name) {
     min_pvalue = min_p,
     min_padj = min_q
   )
+}
+
+
+# ------------------------------------------------------------------------------
+# Volcano: mesmo critério estatístico das demais coortes.
+# O padj original nunca é alterado/recalculado; o piso é apenas gráfico.
+# ------------------------------------------------------------------------------
+make_volcano <- function(res_dt, output_file, model_label) {
+  assert_columns(res_dt, c("log2FoldChange", "padj"), model_label)
+  if (!is.numeric(res_dt$log2FoldChange) || !is.numeric(res_dt$padj)) {
+    stop(model_label, ": log2FoldChange e padj devem ser numéricos.")
+  }
+
+  volcano_dt <- copy(res_dt)
+  valid <- is.finite(volcano_dt$log2FoldChange) &
+    is.finite(volcano_dt$padj) &
+    volcano_dt$padj >= 0 & volcano_dt$padj <= 1
+  volcano_dt <- volcano_dt[valid]
+  if (nrow(volcano_dt) == 0L) {
+    stop(model_label, ": nenhum gene válido para o volcano.")
+  }
+
+  positive_padj <- volcano_dt$padj[volcano_dt$padj > 0]
+  padj_floor <- if (length(positive_padj)) {
+    max(min(positive_padj) / 10, .Machine$double.xmin)
+  } else {
+    .Machine$double.xmin
+  }
+  # Substituir somente zeros; manter todos os valores positivos originais.
+  volcano_dt[, padj_plot := fifelse(padj == 0, padj_floor, padj)]
+  volcano_dt[, minus_log10_padj := -log10(padj_plot)]
+
+  # Mesmos limites estritos usados por classify_results().
+  volcano_dt[, volcano_class := fifelse(
+    padj < PRIMARY_ALPHA & log2FoldChange > PRIMARY_LFC, "Up",
+    fifelse(padj < PRIMARY_ALPHA & log2FoldChange < -PRIMARY_LFC,
+            "Down", "Not_DEG")
+  )]
+  if ("direction" %in% names(volcano_dt)) {
+    if (anyNA(volcano_dt$direction) ||
+        any(as.character(volcano_dt$direction) != volcano_dt$volcano_class)) {
+      stop(model_label, ": classificação do TSV diverge do critério principal.")
+    }
+  }
+  volcano_dt[, volcano_class := factor(
+    volcano_class, levels = c("Down", "Not_DEG", "Up")
+  )]
+
+  # Preservar rótulos do script original, com fallback para GeneID.
+  if (!"plot_label" %in% names(volcano_dt)) {
+    if ("GeneID" %in% names(volcano_dt)) {
+      volcano_dt[, plot_label := as.character(GeneID)]
+    } else {
+      volcano_dt[, plot_label := NA_character_]
+    }
+    if ("symbol" %in% names(volcano_dt)) {
+      volcano_dt[!is.na(symbol) & nzchar(trimws(as.character(symbol))),
+                 plot_label := as.character(symbol)]
+    }
+  }
+  volcano_dt[, plot_label := as.character(plot_label)]
+  volcano_labels <- head(
+    volcano_dt[volcano_class != "Not_DEG" &
+                 !is.na(plot_label) & nzchar(trimws(plot_label))][
+      order(padj, -abs(log2FoldChange))
+    ], VOLCANO_LABEL_N
+  )
+
+  p <- ggplot(
+    volcano_dt,
+    aes(x = log2FoldChange, y = minus_log10_padj, color = volcano_class)
+  ) +
+    geom_point(alpha = 0.60, size = 1.4) +
+    geom_vline(xintercept = c(-PRIMARY_LFC, PRIMARY_LFC),
+               linetype = "dashed", linewidth = 0.45) +
+    geom_hline(yintercept = -log10(PRIMARY_ALPHA),
+               linetype = "dashed", linewidth = 0.45) +
+    scale_color_manual(values = PLOT_PALETTES$deg,
+                       breaks = c("Down", "Not_DEG", "Up"), drop = FALSE) +
+    labs(
+      title = paste0("ROSMAP — Volcano plot | ", model_label),
+      subtitle = paste0("Critério principal: BH-FDR < ", PRIMARY_ALPHA,
+                        " e |log2FC| > ", PRIMARY_LFC),
+      x = "log2FoldChange (AD / Control)",
+      y = expression(-log[10]("adjusted p-value")),
+      color = "Classificação"
+    ) +
+    tcc_theme(base_size = 13)
+
+  if (nrow(volcano_labels) > 0L) {
+    p <- p + ggrepel::geom_text_repel(
+      data = volcano_labels, aes(label = plot_label),
+      size = 3.6, box.padding = 0.45, point.padding = 0.25,
+      min.segment.length = 0, max.overlaps = Inf,
+      seed = 123, show.legend = FALSE
+    )
+  }
+  tcc_ggsave(filename = output_file, plot = p,
+             width = 10, height = 7.5, dpi = 600)
+  message(model_label, ": ", nrow(volcano_dt), " genes plotados; ",
+          sum(!valid), " excluídos; ",
+          sum(volcano_dt$volcano_class != "Not_DEG"), " DEGs principais.")
+  invisible(p)
+}
+
+# Modo de manutenção: utiliza apenas as tabelas DESeq2 já existentes.
+# Não executa ajuste de modelos nem grava tabelas, objetos RDS ou relatórios.
+if (volcano_only) {
+  assert_file(main_results_output)
+  assert_file(adjusted_results_output)
+  main_saved <- fread(main_results_output, sep = "\t", na.strings = "NA")
+  adjusted_saved <- fread(adjusted_results_output, sep = "\t", na.strings = "NA")
+  make_volcano(main_saved, volcano_plot_output, "modelo principal")
+  make_volcano(adjusted_saved, volcano_adjusted_plot_output, "modelo ajustado")
+  message("Modo --volcano-only concluído: somente figuras PNG/PDF atualizadas.")
+  quit(save = "no", status = 0L)
 }
 
 
@@ -1374,209 +1490,8 @@ tcc_save_base_pair_rosmap(ma_plot_output, width=9, height=7,
 # ==============================================================================
 # 17. VOLCANO PLOTS
 # ==============================================================================
-#
-# Para manter o MESMO padrão visual adotado nas fases anteriores:
-#
-#   eixo X = log2FoldChange
-#   eixo Y = -log10(p-value bruto)
-#
-# A CLASSIFICAÇÃO das cores, entretanto, continua obedecendo ao critério
-# principal pré-definido:
-#
-#   BH-FDR < 0,05 e |log2FC| > 0,58
-#
-# Portanto:
-#   - o p-value bruto é usado somente para a escala visual do eixo Y;
-#   - a linha horizontal em p = 0,05 é apenas uma referência visual;
-#   - quem é ou não DEG principal continua sendo decidido pelo BH-FDR + log2FC.
-#
-# Isso evita a compressão visual que ocorre quando se usa -log10(padj) em um
-# conjunto cujo menor padj é relativamente moderado.
-# ==============================================================================
-
-make_volcano <- function(
-  res_dt,
-  output_file,
-  model_label
-) {
-
-  volcano_dt <- copy(
-    res_dt
-  )
-
-  positive_p <- volcano_dt$pvalue[
-    !is.na(
-      volcano_dt$pvalue
-    ) &
-      volcano_dt$pvalue > 0
-  ]
-
-  p_floor <- if (
-    length(
-      positive_p
-    ) > 0
-  ) {
-    min(
-      positive_p
-    ) / 10
-  } else {
-    .Machine$double.xmin
-  }
-
-  volcano_dt[
-    ,
-    pvalue_for_plot := fifelse(
-      is.na(
-        pvalue
-      ),
-      1,
-      fifelse(
-        pvalue <= 0,
-        p_floor,
-        pvalue
-      )
-    )
-  ]
-
-  volcano_dt[
-    ,
-    minus_log10_pvalue := -log10(
-      pvalue_for_plot
-    )
-  ]
-
-  volcano_dt[
-    ,
-    volcano_class := factor(
-      fifelse(
-        DEG &
-          direction == "Up",
-        "Primary Up",
-        fifelse(
-          DEG &
-            direction == "Down",
-          "Primary Down",
-          "Not primary DEG"
-        )
-      ),
-      levels = c(
-        "Not primary DEG",
-        "Primary Down",
-        "Primary Up"
-      )
-    )
-  ]
-
-  volcano_labels <- volcano_dt[
-    DEG == TRUE &
-      !is.na(
-        padj
-      )
-  ][
-    order(
-      padj,
-      -abs(
-        log2FoldChange
-      )
-    )
-  ]
-
-  if (
-    nrow(
-      volcano_labels
-    ) > VOLCANO_LABEL_N
-  ) {
-    volcano_labels <- volcano_labels[
-      seq_len(
-        VOLCANO_LABEL_N
-      )
-    ]
-  }
-
-  p <- ggplot(
-    volcano_dt[
-      is.finite(
-        log2FoldChange
-      ) &
-        is.finite(
-          minus_log10_pvalue
-        )
-    ],
-    aes(
-      x = log2FoldChange,
-      y = minus_log10_pvalue,
-      color = volcano_class
-    )
-  ) +
-    geom_point(
-      alpha = 0.60,
-      size = 1.6
-    ) +
-    geom_vline(
-      xintercept = c(
-        -PRIMARY_LFC,
-        PRIMARY_LFC
-      ),
-      linetype = 2,
-      linewidth = 0.4
-    ) +
-    geom_hline(
-      yintercept = -log10(
-        NOMINAL_P
-      ),
-      linetype = 2,
-      linewidth = 0.4
-    ) +
-    geom_text(
-      data = volcano_labels,
-      aes(
-        label = plot_label
-      ),
-      check_overlap = TRUE,
-      size = 3,
-      vjust = -0.5,
-      show.legend = FALSE
-    ) +
-    scale_color_manual(
-      values = c(
-        "Not primary DEG" = "grey70",
-        "Primary Down" = "#2C7BB6",
-        "Primary Up" = "#D7191C"
-      ),
-      drop = FALSE
-    ) +
-    labs(
-      title = paste0(
-        "ROSMAP — Volcano plot | ",
-        model_label
-      ),
-      subtitle = paste0(
-        "Cores: BH-FDR < ",
-        PRIMARY_ALPHA,
-        " e |log2FC| > ",
-        PRIMARY_LFC,
-        " | linha horizontal: p bruto = ",
-        NOMINAL_P
-      ),
-      x = "log2FoldChange (AD / Control)",
-      y = "-log10(p-value)",
-      color = "Classificação"
-    ) +
-    tcc_theme(base_size = 13)
-
-  tcc_ggsave(
-    filename = output_file,
-    plot = p,
-    width = 10,
-    height = 7.5,
-    dpi = 600
-  )
-
-  invisible(
-    p
-  )
-}
-
+# A mesma função é utilizada no modo completo e no modo --volcano-only.
+# Ambos os gráficos utilizam o padj original do respectivo modelo DESeq2.
 
 volcano_main_plot <- make_volcano(
   res_main_dt,

@@ -14,8 +14,8 @@
 #
 # Datasets preparados no script 05:
 #
-#   ROSMAP       -> AD principal
-#   GSE125583    -> AD validação independente
+#   ROSMAP       -> AD validation
+#   GSE125583    -> AD principal
 #   GSE64810     -> HD principal
 #   GSE68719     -> PD principal
 #
@@ -324,17 +324,17 @@ markers_dir <- file.path(
   "markers"
 )
 
-bulk_root <- file.path(
+bulk_root <- Sys.getenv("TCC_REPRO_BULK", unset = file.path(
   "data",
   "processed",
   "deconvolution"
-)
+))
 
-result_root <- file.path(
+result_root <- Sys.getenv("TCC_REPRO_OUTPUT", unset = file.path(
   "results",
   "deconvolution",
   "MuSiC2"
-)
+))
 
 dir.create(
   result_root,
@@ -352,12 +352,12 @@ reference_cell_metadata_file <- file.path(
   "mathys2019_pathology_free_cell_metadata_aligned.tsv"
 )
 
-step05_status_file <- file.path(
+step05_status_file <- Sys.getenv("TCC_REPRO_STATUS05", unset = file.path(
   "results",
   "deconvolution",
   "bulk_preparation",
   "05_status.tsv"
-)
+))
 
 marker_files <- list(
   top100 = file.path(
@@ -393,8 +393,8 @@ dataset_registry <- data.table(
     "PD"
   ),
   cohort_role = c(
-    "principal",
     "validation",
+    "principal",
     "principal",
     "principal"
   )
@@ -1153,6 +1153,66 @@ prepare_run_inputs <- function(
     dataset,
     marker_set
   )
+
+
+  # Ordenação amostral documentada para reprodutibilidade.
+  # A ordem das entradas pode afetar a reamostragem do MuSiC2.
+  # Preserva os valores de expressão e os identificadores.
+
+  if (dataset == "GSE68719") {
+
+    order_file <- file.path(
+      "workflow",
+      "manifests",
+      "music2_GSE68719_sample_order.tsv"
+    )
+
+    if (!file.exists(order_file)) {
+      stop("Manifesto de ordenação do GSE68719 ausente.")
+    }
+
+    order_table <- fread(order_file)
+
+    stopifnot(
+      all(c("sample_order", "sample_id") %in% names(order_table)),
+      nrow(order_table) == 73L,
+      !anyNA(order_table$sample_order),
+      !anyNA(order_table$sample_id),
+      !anyDuplicated(order_table$sample_order),
+      !anyDuplicated(order_table$sample_id),
+      !anyDuplicated(colnames(bulk))
+    )
+
+    setorder(order_table, sample_order)
+
+    stopifnot(
+      identical(
+        as.integer(order_table$sample_order),
+        seq_len(nrow(order_table))
+      ),
+      setequal(
+        colnames(bulk),
+        order_table$sample_id
+      )
+    )
+
+    bulk <- bulk[
+      ,
+      order_table$sample_id,
+      drop = FALSE
+    ]
+
+    stopifnot(
+      identical(
+        colnames(bulk),
+        order_table$sample_id
+      )
+    )
+
+    cat(
+      "PASS: ordem amostral documentada aplicada ao GSE68719.\n"
+    )
+  }
 
   bulk_meta <- read_bulk_metadata(
     dataset
