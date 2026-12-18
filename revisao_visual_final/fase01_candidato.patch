@@ -1,0 +1,80 @@
+--- a/scripts/phase01b_GSE125583/08_integrate_AD_HD_PD_GSE125583.R
++++ b/scripts/phase01b_GSE125583/08_integrate_AD_HD_PD_GSE125583.R
+@@ -1916,8 +1916,8 @@
+   regions_primary,
+   "Interseção dos DEGs — critério principal",
+   paste0(
+-    "Universo testável comum; FDR < 0,05 e |log2FC| > 0,58; ",
+-    "listas no universo comum: AD = ",
++    "Universo testável comum: FDR < 0,05 e |log2FC| > 0,58\n",
++    "Listas no universo comum: AD = ",
+     length(AD_primary),
+     ", HD = ",
+     length(HD_primary),
+@@ -1934,8 +1934,8 @@
+   regions_strict,
+   "Interseção dos DEGs — análise de sensibilidade",
+   paste0(
+-    "Universo testável comum; FDR < 0,05 e |log2FC| > 1; ",
+-    "listas no universo comum: AD = ",
++    "Universo testável comum: FDR < 0,05 e |log2FC| > 1\n",
++    "Listas no universo comum: AD = ",
+     length(AD_strict),
+     ", HD = ",
+     length(HD_strict),
+@@ -1952,7 +1952,7 @@
+   regions_nominal,
+   "Interseção dos genes — critério comparativo nominal",
+   paste0(
+-    "p < 0,05 e |log2FC| > 1; listas completas: AD = ",
++    "p < 0,05 e |log2FC| > 1\nListas completas: AD = ",
+     length(AD_nominal_full),
+     ", HD = ",
+     length(HD_nominal_full),
+--- a/scripts/phase01c_ROSMAP/06_pathway_enrichment.R
++++ b/scripts/phase01c_ROSMAP/06_pathway_enrichment.R
+@@ -229,12 +229,22 @@
+ }
+ 
+ save_empty_plot <- function(title, subtitle, output_file) {
++  # Distinguir ausência de evidência, análise não executada e erro.
++  central_label <- if (startsWith(subtitle, "Análise não executada:")) {
++    "Análise não executada\nNúmero insuficiente de genes"
++  } else if (startsWith(subtitle, "Erro:")) {
++    "Análise não concluída\nConsulte o diagnóstico"
++  } else if (startsWith(subtitle, "Não há termos com NES")) {
++    "Comparação não disponível nos dois modelos"
++  } else {
++    "Nenhum termo significativo\n(BH-FDR < 0,05)"
++  }
+   p <- ggplot() +
+     annotate(
+       "text",
+       x = 0.5,
+       y = 0.5,
+-      label = "Nenhum termo significativo\n(BH-FDR < 0,05)",
++      label = central_label,
+       size = 5
+     ) +
+     xlim(0, 1) +
+@@ -303,9 +313,19 @@
+     )
+   ) +
+     geom_point(alpha = 0.85) +
++    scale_size_continuous(breaks = function(limits) {
++      counts <- sort(unique(sig$Count))
++      if (length(counts) > 5L) counts <- counts[unique(round(seq(1,length(counts),length.out=5))) ]
++      counts
++    }) +
++    scale_color_continuous(breaks = function(limits) {
++      values <- range(-log10(sig$p.adjust), finite=TRUE)
++      if (!all(is.finite(values))) return(numeric())
++      unique(c(values[1],values[2]))
++    }, labels = function(x) format(x,digits=6,trim=TRUE)) +
+     labs(
+       title = title,
+-      x = "Gene ratio",
++      x = "Proporção de genes (GeneRatio)",
+       y = NULL,
+       size = "Genes",
+       color = "-log10(FDR)"

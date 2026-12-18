@@ -1,0 +1,232 @@
+--- a/scripts/visualization/06_regenerate_MuSiC_figures.R
++++ b/scripts/visualization/06_regenerate_MuSiC_figures.R
+@@ -67,7 +67,7 @@
+     measure.vars=c('music_zero_fraction','music2_zero_fraction'),
+     variable.name='method',value.name='zero_fraction')
+   z[,method:=ifelse(method=='music_zero_fraction','MuSiC','MuSiC2')]
+-  z[,condition:=paste(dataset,reference_version,group,sep=' / ')]
++  z[,condition:=paste(dataset,reference_version,ifelse(group=='Control','Controle',group),sep=' / ')]
+   p <- ggplot(z,aes(x=condition,y=100*zero_fraction,fill=method)) +
+     geom_col(position=position_dodge(width=.8),width=.7) +
+     scale_fill_manual(values=METHOD_COLORS) +
+@@ -88,8 +88,8 @@
+       geom_abline(intercept=0,slope=1,linetype='dashed',colour='#64748B') +
+       geom_point(alpha=.50,size=1.2) +
+       facet_wrap(~cell_type,scales='free',ncol=4) +
+-      scale_colour_manual(values=CONDITION_COLORS) +
+-      labs(title=paste('Concordância MuSiC vs MuSiC2 —',ds),
++      scale_colour_manual(values=CONDITION_COLORS,labels=function(x) ifelse(x=='Control','Controle',x)) +
++      labs(title=paste('Concordância MuSiC versus MuSiC2 —',ds),
+            x='MuSiC convencional (%)',y='MuSiC2 (%)',colour='Grupo',
+            caption='Comparações pareadas com eixos livres por tipo celular.') + theme_music()
+     save_figure('06c',paste0('06c_concordance_',ds,'.png'),p,14,8.5)
+--- a/scripts/visualization/07_regenerate_bisque_figures.R
++++ b/scripts/visualization/07_regenerate_bisque_figures.R
+@@ -113,8 +113,8 @@
+     geom_point(position=position_jitter(width=.12,height=0,seed=20261021L),
+                size=.85,alpha=.32,color="#333333")+
+     facet_wrap(~cell_type,ncol=4,scales="free_y")+
+-    scale_fill_manual(values=grouped_colors,drop=FALSE)+
+-    scale_x_discrete(expand=expansion(add=.40))+
++    scale_fill_manual(values=grouped_colors,drop=FALSE,labels=function(x) ifelse(x=="Control","Controle",x))+
++    scale_x_discrete(expand=expansion(add=.40),labels=function(x) ifelse(x=="Control","Controle",x))+
+     scale_y_continuous(expand=expansion(mult=c(.13,.23)))+
+     coord_cartesian(clip="off")+
+     labs(title=paste("BisqueRNA —",ds,"— estimativas individuais"),
+@@ -131,6 +131,7 @@
+   p2 <- ggplot(means,aes(x=group,y=mean_pct,fill=cell_type))+
+     geom_col(width=.55,color="white",linewidth=.15)+
+     scale_fill_manual(values=PLOT_PALETTES$cell,drop=FALSE)+
++    scale_x_discrete(labels=function(x) ifelse(x=="Control","Controle",x))+
+     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
+     coord_cartesian(ylim=c(0,100))+
+     labs(title=paste("BisqueRNA —",ds,"— composição média"),
+--- a/scripts/visualization/08_regenerate_dtangle_figures.R
++++ b/scripts/visualization/08_regenerate_dtangle_figures.R
+@@ -125,7 +125,8 @@
+     geom_point(position=position_jitter(width=.12,height=0,seed=20261021L),
+                alpha=.32,size=.8,color='#353535')+
+     facet_wrap(~cell_type,ncol=4,scales='free_y')+
+-    scale_fill_manual(values=colors,drop=FALSE)+
++    scale_fill_manual(values=colors,drop=FALSE,labels=function(x) ifelse(x=='Control','Controle',x))+
++    scale_x_discrete(labels=function(x) ifelse(x=='Control','Controle',x))+
+     scale_y_continuous(expand=expansion(mult=c(.12,.22)))+
+     coord_cartesian(clip='off')+
+     labs(title=paste('dtangle 08e —',ds,'— proporções individuais'),
+@@ -141,6 +142,7 @@
+   p2 <- ggplot(avg,aes(x=group,y=mean_pp,fill=cell_type))+
+     geom_col(width=.56,color='white',linewidth=.15)+
+     scale_fill_manual(values=PLOT_PALETTES$cell,drop=FALSE)+
++    scale_x_discrete(labels=function(x) ifelse(x=='Control','Controle',x))+
+     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
+     coord_cartesian(ylim=c(0,100))+
+     labs(title=paste('dtangle 08e —',ds,'— composição média'),
+@@ -218,7 +220,8 @@
+   p <- ggplot(m,aes(x=cell_type,y=mean_pct,fill=reference_mode))+
+     geom_col(position=position_dodge(width=.75),width=.67,color='#303030',linewidth=.1)+
+     facet_wrap(~dataset,ncol=2,scales='free_y')+
+-    scale_fill_manual(values=c(pooled_counts='#264653',mean_nucleus_cpm='#999999'))+
++    scale_fill_manual(values=c(pooled_counts='#264653',mean_nucleus_cpm='#999999'),
++      labels=c(pooled_counts='Contagens agregadas',mean_nucleus_cpm='Média do CPM por núcleo'))+
+     labs(title='dtangle 08e — representações alternativas da referência',
+          subtitle='Principal: contagens agregadas. Sensibilidade: média do CPM por núcleo',
+          x='Tipo celular',y='Proporção média estimada (%)',fill='Representação')+PLOT_THEME
+@@ -257,9 +260,9 @@
+     geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
+     facet_wrap(~dataset,ncol=2,scales='free_y')+
+     scale_x_discrete(labels=c(donor_quantile='Por doador\ncom normalização quantílica',
+-                              donor_raw='Por doador\nSem normalização quantílica',
++                              donor_raw='Por doador\nsem normalização quantílica',
+                               pooled_quantile='Agregada\ncom normalização quantílica',
+-                              pooled_raw='Agregada\nSem normalização quantílica'))+
++                              pooled_raw='Agregada\nsem normalização quantílica'))+
+     labs(title='dtangle 08c — sensibilidade à normalização da referência',
+          subtitle='Variantes metodológicas. Não constituem validação externa',
+          x='Configuração da referência',y='Fração vascular estimada (%)')+
+@@ -287,7 +290,8 @@
+ if (!is.null(f08)) {
+   p <- ggplot(f08,aes(x=reference_mode,y=mae_nucleus_pp,fill=reference_mode))+
+     geom_col(color='#282828',linewidth=.16,width=.66,show.legend=FALSE)+
+-    labs(title='dtangle 08f — erro na validação sintética LODO',
++    scale_x_discrete(labels=c(pooled_counts='Contagens agregadas',mean_nucleus_cpm='Média do CPM por núcleo'))+
++    labs(title='dtangle 08f — erro na validação sintética por doador',
+          subtitle='MAE de frações nucleares em misturas sintéticas, não em bulk real',
+          x='Representação da referência',y='MAE nuclear (pp)')+
+     PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))
+--- a/scripts/visualization/10_11_regenerate_adjusted_figures.R
++++ b/scripts/visualization/10_11_regenerate_adjusted_figures.R
+@@ -87,7 +87,8 @@
+ 
+ add_foreground <- function(p, kind) {
+   colors <- if(kind=='cell') PLOT_PALETTES$cell else PLOT_PALETTES$cell_group
+-  p+scale_color_manual(values=colors,drop=FALSE)+THEME
++  p+scale_color_manual(values=colors,drop=FALSE)+
++    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+THEME
+ }
+ 
+ forest <- function(x, kind, title, subtitle, facets=2L, xlab='Diferença ajustada (pontos percentuais)') {
+@@ -118,7 +119,7 @@
+ p <- ggplot(long,aes(x=sample_label,y=n,fill=group_color,group=case_status))+
+   geom_col(position=position_dodge(width=.75),width=.63,color='#343434',linewidth=.22)+
+   geom_text(aes(label=n),position=position_dodge(width=.75),vjust=-.4,size=4.3)+
+-  scale_fill_manual(values=DISEASE_COLORS,drop=FALSE)+
++  scale_fill_manual(values=DISEASE_COLORS,drop=FALSE,labels=function(x) ifelse(x=='Control','Controle',x))+
+   scale_y_continuous(expand=expansion(mult=c(0,.13)))+
+   labs(title='Amostras utilizadas nos modelos ajustados',
+        subtitle='GSE125583: 288 amostras nos modelos. ROSMAP: coorte de validação.',
+@@ -130,7 +131,7 @@
+ Apass <- A[status=='PASS']
+ p <- forest(Apass[method=='dtangle' & dataset%in%PRIMARY], 'cell',
+   'dtangle (08e) — tipos celulares nas coortes principais',
+-  'OLS ajustado com SE HC3 e IC 95%; frações relativas de RNA, não contagem absoluta de células.',3L)
++  'OLS ajustado com EP HC3 e IC de 95%. Frações relativas de RNA, não contagem absoluta de células.',3L)
+ save_plot(p,'11_01_dtangle_primary',18,8.5)
+ p <- forest(Apass[method=='dtangle' & dataset%in%c('GSE125583','ROSMAP')], 'cell',
+   'Alzheimer — coorte principal e validação',
+@@ -159,7 +160,8 @@
+   geom_vline(xintercept=0,linetype='dashed',color='#6B7280')+
+   geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.7)+
+   geom_point(size=2.2)+
+-  facet_grid(scale~cohort,scales='free_x')+
++  facet_grid(scale~cohort,scales='free_x',
++    labeller=labeller(scale=c('clr_1e-4'='CLR (10⁻⁴)','clr_1e-5'='CLR (10⁻⁵)')))+
+   scale_color_manual(values=PLOT_PALETTES$cell)+
+   labs(title='Sensibilidade CLR do dtangle — tipos celulares',
+        subtitle='Coeficientes em escala logarítmica de razões, não em pontos percentuais. Pseudocontagens avaliadas separadamente.',
+@@ -171,11 +173,11 @@
+ Bpass <- B[status=='PASS']
+ p <- forest(Bpass[method=='dtangle' & dataset%in%PRIMARY], 'group',
+             'dtangle (08e) — agrupamentos celulares, coortes principais',
+-            'Grupos reajustados diretamente: Ex+In, Oli+Opc e End+Per; SE HC3 e IC 95%.',3L)
++            'Grupos reajustados diretamente: Ex+In, Oli+Opc e End+Per (EP HC3 e IC de 95%).',3L)
+ save_plot(p,'11b_01_grouped_dtangle_primary',18,7.2)
+ p <- forest(Bpass[method=='dtangle' & dataset%in%c('GSE125583','ROSMAP')], 'group',
+-            'Alzheimer — agrupamentos celulares: principal vs validação',
+-            'Coortes e regiões distintas; avaliar consistência, não apenas significância.',2L)
++            'Alzheimer — agrupamentos celulares: principal versus validação',
++            'Coortes e regiões distintas. Avaliar consistência, não apenas significância.',2L)
+ save_plot(p,'11b_02_grouped_ad_validation',16,7.2)
+ 
+ z <- fmt(Bpass,'group')
+@@ -187,6 +189,7 @@
+   geom_point(size=2.3)+
+   facet_wrap(~panel,ncol=4,scales='free_x')+
+   scale_color_manual(values=PLOT_PALETTES$cell_group)+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   labs(title='Agrupamentos celulares — modelos ajustados por método',
+        subtitle='Agrupamentos somados por amostra e modelos reajustados. Não somar p-valores ou efeitos individuais.',
+        x='Casos − controles (pontos percentuais)',y='Agrupamento')+
+@@ -199,8 +202,10 @@
+   geom_vline(xintercept=0,linetype='dashed',color='#6B7280')+
+   geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.8)+
+   geom_point(size=2.4)+
+-  facet_grid(scale~cohort,scales='free_x')+
++  facet_grid(scale~cohort,scales='free_x',
++    labeller=labeller(scale=c('clr_1e-4'='CLR (10⁻⁴)','clr_1e-5'='CLR (10⁻⁵)')))+
+   scale_color_manual(values=PLOT_PALETTES$cell_group)+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   labs(title='Sensibilidade CLR — agrupamentos celulares (dtangle)',
+        subtitle='Coeficientes CLR em escala logarítmica de razões, não em pontos percentuais. Cinco compartimentos, incluindo Ast e Mic.',
+        x='Coeficiente ajustado CLR (logaritmo de razões)',y='Agrupamento')+
+--- a/scripts/visualization/13_14_regenerate_inference_figures.R
++++ b/scripts/visualization/13_14_regenerate_inference_figures.R
+@@ -58,6 +58,7 @@
+     geom_segment(aes(x=gls_ci_low_pp,xend=gls_ci_high_pp,yend=item),linewidth=.8)+
+     geom_point(aes(shape=sig),size=3.2,stroke=.85)+
+     scale_color_manual(values=colors)+
++    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+     scale_shape_manual(values=c('Sem conjunção BH'=1,'Conjunção BH < 0,05'=16),drop=FALSE)+
+     labs(title=paste('Efeito conjunto AD–HD–PD |',scenario),
+       subtitle='GLS de efeito comum (IC 95%) com dependência HD–PD. A conjunção direcional BH é um teste distinto.',
+@@ -79,7 +80,9 @@
+   geom_segment(aes(x=gls_ci_low_pp,xend=gls_ci_high_pp,yend=endpoint_label),
+     position=position_dodge(width=.6),linewidth=.65)+
+   geom_point(position=position_dodge(width=.6),size=2.1)+
+-  facet_grid(family~method,scales='free_y',space='free_y')+
++  facet_grid(family~method,scales='free_y',space='free_y',
++    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   scale_color_manual(values=PLOT_PALETTES$method)+
+   labs(title='Inferência GLS por método — coortes principais',
+     subtitle='Estimativas médias com covariância HD–PD. Não implicam efeito na mesma direção nas três doenças.',
+@@ -97,7 +100,9 @@
+ p<-ggplot(u,aes(x=neglog10q,y=endpoint_label,shape=correction))+
+   geom_vline(xintercept=-log10(.05),linetype='dashed',color='#B91C1C')+
+   geom_point(size=2.9,position=position_identity())+
+-  facet_grid(family~scenario_label,scales='free_y',space='free_y')+
++  facet_grid(family~scenario_label,scales='free_y',space='free_y',
++    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   scale_shape_manual(values=c(BH=16,BY=1))+
+   labs(title='Conjunção direcional nas três doenças — dtangle',
+     subtitle='BH e BY por família de testes. Linha indica FDR = 0,05, não o valor de p do GLS.',
+@@ -112,7 +117,9 @@
+   geom_vline(xintercept=0,linetype='dashed',color='grey55')+
+   geom_segment(aes(x=0,xend=correlation_HD_PD,yend=endpoint_label),color='#5F6470',linewidth=.75)+
+   geom_point(color='#264653',size=3)+
+-  facet_grid(family~.,scales='free_y',space='free_y')+
++  facet_grid(family~.,scales='free_y',space='free_y',
++    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   labs(title='Dependência HD–PD induzida por controles compartilhados',
+     subtitle='Correlação entre componentes HC3 dos efeitos (44 controles compartilhados).',
+     x='Correlação dos efeitos estimados HD–PD',y='Tipo/agrupamento celular')+THEME
+@@ -127,7 +134,9 @@
+   geom_vline(xintercept=0,linetype='dashed',color='grey60')+
+   geom_segment(aes(x=0,xend=difference,yend=endpoint_label),color='#777777',linewidth=.7)+
+   geom_point(size=3,color='#7B2CBF')+
+-  facet_grid(family~.,scales='free_y',space='free_y')+
++  facet_grid(family~.,scales='free_y',space='free_y',
++    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
++  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+   labs(title='Sensibilidade à troca da coorte de Alzheimer — dtangle',
+     subtitle='Diferença descritiva entre GLS com ROSMAP e com GSE125583. Não é teste formal entre cenários.',
+     x='GLS com ROSMAP − GLS com GSE125583 (pontos percentuais)',
+@@ -148,6 +157,7 @@
+     geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.7)+
+     geom_point(size=2.7)+facet_wrap(~cohort,ncol=2,scales='free_x')+
+     scale_color_manual(values=pal)+
++    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
+     labs(title=if(kind=='cell')'Efeitos ajustados por coorte — tipos celulares' else 'Efeitos ajustados por coorte — agrupamentos',
+       subtitle='Resultados 11/11b: estimativas individuais HC3. Não equivalem a GLS ou teste de conjunção.',
+       x='Efeito caso − controle (pontos percentuais)',y='Tipo/agrupamento celular')+

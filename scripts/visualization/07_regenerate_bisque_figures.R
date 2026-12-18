@@ -113,8 +113,8 @@ for (ds in DATASETS) {
     geom_point(position=position_jitter(width=.12,height=0,seed=20261021L),
                size=.85,alpha=.32,color="#333333")+
     facet_wrap(~cell_type,ncol=4,scales="free_y")+
-    scale_fill_manual(values=grouped_colors,drop=FALSE)+
-    scale_x_discrete(expand=expansion(add=.40))+
+    scale_fill_manual(values=grouped_colors,drop=FALSE,labels=function(x) ifelse(x=="Control","Controle",x))+
+    scale_x_discrete(expand=expansion(add=.40),labels=function(x) ifelse(x=="Control","Controle",x))+
     scale_y_continuous(expand=expansion(mult=c(.13,.23)))+
     coord_cartesian(clip="off")+
     labs(title=paste("BisqueRNA —",ds,"— estimativas individuais"),
@@ -131,6 +131,7 @@ for (ds in DATASETS) {
   p2 <- ggplot(means,aes(x=group,y=mean_pct,fill=cell_type))+
     geom_col(width=.55,color="white",linewidth=.15)+
     scale_fill_manual(values=PLOT_PALETTES$cell,drop=FALSE)+
+    scale_x_discrete(labels=function(x) ifelse(x=="Control","Controle",x))+
     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
     coord_cartesian(ylim=c(0,100))+
     labs(title=paste("BisqueRNA —",ds,"— composição média"),
@@ -153,8 +154,8 @@ for (ds in DATASETS) {
     scale_y_continuous(breaks=seq(0,100,25),limits=c(0,100),
                        expand=expansion(mult=c(0,.02)))+
     labs(title=paste("BisqueRNA —",ds,"— estimativas próximas de zero"),
-         subtitle="Proporção zero estimada não comprova ausência biológica",
-         x="Tipo celular",y="Amostras com estimativa zero (%)")+PLOT_THEME
+         subtitle="Limiar computacional: fração ≤ 10⁻¹⁰. Não comprova ausência biológica.",
+         x="Tipo celular",y="Amostras com fração ≤ 10⁻¹⁰ (%)")+PLOT_THEME
   plot_save(p4,paste0(base,"zero_fraction"),10.8,6.6)
 }
 
@@ -163,8 +164,9 @@ p5 <- ggplot(variability,aes(x=cell_type,y=100*fraction_zero,fill=cell_type))+
   facet_wrap(~dataset,ncol=2)+scale_fill_manual(values=PLOT_PALETTES$cell)+
   scale_y_continuous(limits=c(0,100),breaks=seq(0,100,25),
                      expand=expansion(mult=c(0,.02)))+
-  labs(title="BisqueRNA — estimativas zero nas quatro coortes",
-       x="Tipo celular",y="Amostras com estimativa zero (%)")+PLOT_THEME
+  labs(title="BisqueRNA — estimativas próximas de zero nas quatro coortes",
+       subtitle="Limiar computacional: fração ≤ 10⁻¹⁰",
+       x="Tipo celular",y="Amostras com fração ≤ 10⁻¹⁰ (%)")+PLOT_THEME
 plot_save(p5,"07_all_zero_fraction",13.5,9.0)
 p6 <- ggplot(variability,aes(x=cell_type,y=sd_pp,fill=cell_type))+
   geom_col(show.legend=FALSE,color="#222222",linewidth=.15)+
@@ -198,6 +200,13 @@ optional_plot("A/07d_A_individual_fits.tsv",
     x[,`:=`(x_pp=100*fraction_reference_pool,y_pp=100*mean_bulk_estimate)]
     ggplot(x,aes(x=x_pp,y=y_pp,color=scenario,shape=factor(replicate)))+
       geom_point(size=3,alpha=.8)+facet_wrap(~cell_type,ncol=2,scales="free")+
+      scale_colour_discrete(labels=function(z) {
+        labels <- c(in_high="In elevado", in_low="In reduzido", opc_high="Opc elevado",
+                    opc_low="Opc reduzido", ref_like="Semelhante à referência", vascular_high="Vascular elevado")
+        a <- unname(labels[as.character(z)])
+        a[is.na(a)] <- as.character(z)[is.na(a)]
+        a
+      })+
       labs(title="BisqueRNA — sensibilidade à composição nuclear de referência",
            x="Núcleos na referência (%)",y="Estimativa média bulk (%)",
            color="Cenário",shape="Repetição")+PLOT_THEME
@@ -206,11 +215,21 @@ optional_plot("B/07d_B_paired_context_differences.tsv",
   c("cell_type","mean_absolute_difference_pp","context_a","context_b"),
   "07d_B_shared_control_context",function(x) {
     x[,comparison:=paste(context_a,"versus",context_b)]
+    context_label <- function(z) {
+      z <- gsub("controls_plus_both", "Controles + HD e PD", z, fixed=TRUE)
+      z <- gsub("controls_plus_HD", "Controles + HD", z, fixed=TRUE)
+      z <- gsub("controls_plus_PD", "Controles + PD", z, fixed=TRUE)
+      z <- gsub("controls_only", "Só controles", z, fixed=TRUE)
+      z <- gsub(" versus ", " × ", z, fixed=TRUE)
+      z
+    }
     ggplot(x,aes(x=cell_type,y=mean_absolute_difference_pp,fill=comparison))+
       geom_col(position=position_dodge(width=.82),width=.72,color="#222222",linewidth=.2)+
       labs(title="BisqueRNA — controles compartilhados em contextos distintos",
            x="Tipo celular",y="Diferença absoluta média (pontos percentuais)",
-           fill="Comparação")+PLOT_THEME
+           fill="Comparação")+scale_fill_discrete(labels=context_label)+
+      guides(fill=guide_legend(ncol=2,byrow=TRUE))+
+      PLOT_THEME+theme(legend.position="bottom",legend.text=element_text(size=9))
   })
 optional_plot("C/07d_C_metrics_by_type.tsv",
   c("cell_type","mae_nucleus_pp","mae_rna_pp"),
@@ -232,7 +251,7 @@ optional_plot("C/07d_C_predictions.tsv",
     ggplot(x,aes(x=truth_pp,y=estimated_pp,color=factor(holdout)))+
       geom_abline(intercept=0,slope=1,linetype="dashed",color="#555555")+
       geom_point(size=2.4,alpha=.75)+facet_wrap(~cell_type,ncol=2,scales="free")+
-      labs(title="BisqueRNA — verdade versus estimativa nas misturas sintéticas",
+      labs(title="BisqueRNA — fração nuclear definida versus estimada",
            x="Fração nuclear definida (%)",y="Proporção estimada (%)",
            color="Doador excluído")+PLOT_THEME
   })

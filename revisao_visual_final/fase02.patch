@@ -1,0 +1,284 @@
+--- a/scripts/phase02_deconvolution/06b_visualizations_MuSiC2.R
++++ b/scripts/phase02_deconvolution/06b_visualizations_MuSiC2.R
+@@ -87,7 +87,7 @@
+   coord_flip(ylim = c(0, max(55, 100 * max(cv$nonconvergence_rate) * 1.2)), clip = "off") +
+   labs(title = "MuSiC2 — casos que não convergiram", x = NULL,
+        y = "Percentual das amostras de doença (%)",
+-       caption = "Convergência das iterações de MuSiC2; não representa falha de todas as amostras.") +
++       caption = "Convergência das iterações de MuSiC2. Não representa falha de todas as amostras.") +
+   plot_theme
+ tcc_ggsave(file.path(plot_root, "06b_01_nao_convergencia.png"), plot_conv, width = 11, height = 6.2)
+ 
+@@ -122,7 +122,7 @@
+ # ---------------------------------------------------------------------------
+ mean_comp <- main[, .(mean_proportion = mean(proportion)),
+                   by = .(dataset, disease, group, cell_type)]
+-mean_comp[, condition_label := paste(as.character(dataset), as.character(group), sep = " · ")]
++mean_comp[, condition_label := paste(as.character(dataset), ifelse(group == "Control", "Controle", as.character(group)), sep = " · ")]
+ mean_comp[, condition_label := factor(condition_label,
+                                     levels = unique(mean_comp$condition_label))]
+ plot_mix <- ggplot(mean_comp, aes(x = condition_label, y = 100 * mean_proportion,
+@@ -132,7 +132,7 @@
+   coord_flip() +
+   labs(title = "MuSiC2 — composição média estimada por coorte e grupo",
+        x = NULL, y = "Contribuição estimada (%)", fill = "Tipo celular",
+-       caption = "Descrição, NÃO inferência. In e Opc são praticamente zerados. Não comparar coortes como amostras equivalentes.") +
++       caption = "Análise descritiva, sem inferência. In e Opc apresentam muitas estimativas nulas. Não comparar coortes como amostras equivalentes.") +
+   plot_theme
+ tcc_ggsave(file.path(plot_root, "06b_03_composicao_media.png"), plot_mix, width = 13, height = 8)
+ 
+@@ -146,11 +146,12 @@
+   plot_box <- ggplot(dd, aes(x = group, y = 100 * proportion, fill = group)) +
+     geom_boxplot(outlier.alpha = 0.40, outlier.size = 1.25,
+                  colour = "#334155", linewidth = 0.35) +
+-    scale_fill_manual(values = condition_colors, drop = FALSE) +
++    scale_fill_manual(values = condition_colors, drop = TRUE, guide = "none") +
++    scale_x_discrete(labels = function(x) ifelse(x == "Control", "Controle", x)) +
+     facet_wrap(~cell_type, scales = "free_y", ncol = 4) +
+     labs(title = paste0("MuSiC2 — distribuições individuais: ", ds),
+          subtitle = "Referência main24 / top300", x = "Grupo", y = "Estimativa (%)",
+-         caption = "Cada ponto extremo é uma amostra; eixo Y muda entre facetas. Resultados ainda não validados.") +
++         caption = "Cada ponto extremo representa uma amostra. Eixos Y independentes. Sem validação biológica externa.") +
+     plot_theme +
+     theme(axis.text.x = element_text(angle = 45, hjust = 1),
+           strip.text = element_text(face = "bold"))
+@@ -182,7 +183,7 @@
+     scale_fill_manual(values = cell_colors, guide = "none") +
+     labs(title = "ROSMAP — impacto de remover 3 doadores da referência",
+          x = "Tipo celular", y = "Diferença absoluta média (pontos percentuais)",
+-         caption = "Comparação pareada das mesmas 144 amostras; não demonstra causa da diferença.") +
++         caption = "Comparação pareada das mesmas 144 amostras. Não demonstra causa da diferença.") +
+     plot_theme
+   tcc_ggsave(file.path(plot_root, "06b_05_ROSMAP_sensibilidade.png"), plot_overlap,
+          width = 10.5, height = 6.5)
+--- a/scripts/visualization/06_regenerate_MuSiC_figures.R
++++ b/scripts/visualization/06_regenerate_MuSiC_figures.R
+@@ -21,6 +21,21 @@
+                     'allgenes / NNLS_unweighted'='#B5708B')
+ CONDITION_COLORS <- c(Control='#656565',PLOT_PALETTES$disease)
+ STAGES <- list()
++# Tradução exclusiva da camada de apresentação.
++label_music_config <- function(x) {
++  x <- gsub('allgenes', 'Todos os genes', x, fixed=TRUE)
++  x <- gsub('MuSiC_weighted', 'MuSiC ponderado', x, fixed=TRUE)
++  x <- gsub('NNLS_unweighted', 'NNLS não ponderado', x, fixed=TRUE)
++  x <- gsub('top300_train_only', 'Top300 (treino)', x, fixed=TRUE)
++  x
++}
++label_music_scenario <- function(x) {
++  labels <- c(baseline='Cenário basal', composition_only='Só composição',
++              expression_only='Só expressão', both='Composição e expressão')
++  out <- unname(labels[as.character(x)])
++  out[is.na(out)] <- as.character(x)[is.na(out)]
++  out
++}
+ 
+ read_stage <- function(stage, filename, mandatory_cols) {
+   path <- file.path(ROOT,stage,filename)
+@@ -122,6 +137,7 @@
+   p <- ggplot(a,aes(x=condition,y=100*fraction_zero,fill=condition)) +
+     geom_col(width=.74) + facet_grid(cell_type~dataset) +
+     scale_fill_manual(values=SETTING_COLORS,drop=FALSE,guide='none') +
++    scale_x_discrete(labels=label_music_config) +
+     scale_y_continuous(limits=c(0,100)) +
+     labs(title='MuSiC/NNLS: zeros por seleção de genes',
+          x='Genes / estimador',y='Estimativas exatamente zero (%)',
+@@ -132,6 +148,7 @@
+   p2 <- ggplot(dt,aes(x=condition,y=100*mean_proportion,fill=condition)) +
+     geom_col(width=.7) + facet_grid(cell_type~dataset,scales='free_y') +
+     scale_fill_manual(values=SETTING_COLORS,guide='none') +
++    scale_x_discrete(labels=label_music_config) +
+     labs(title='MuSiC/NNLS: composição média por configuração',
+          x='Genes / estimador',y='Proporção média estimada (%)',
+          caption='Escalas Y independentes. Não equivale à validação de exatidão.') +
+@@ -145,7 +162,8 @@
+ if(!is.null(a)) {
+   p <- ggplot(a,aes(x=cell_type,y=mean_absolute_error_pp,fill=method)) +
+     geom_col(position=position_dodge(width=.8),width=.7) +
+-    facet_wrap(~gene_set) + scale_fill_manual(values=METHOD_COLORS) +
++    facet_wrap(~gene_set, labeller=labeller(gene_set=label_music_config)) +
++    scale_fill_manual(values=METHOD_COLORS,labels=label_music_config) +
+     labs(title='MuSiC: erro absoluto nas misturas sintéticas',
+          x='Tipo celular',y='Erro absoluto médio (pontos percentuais)',fill='Método',
+          caption='Validação interna derivada da referência. Não demonstra precisão em bulk real.') +
+@@ -158,8 +176,8 @@
+   p <- ggplot(b,aes(x=100*true_fraction,y=100*estimated_fraction,colour=method)) +
+     geom_abline(slope=1,intercept=0,linetype='dashed',colour='#64748B') +
+     geom_point(alpha=.55,size=1.25) +
+-    facet_grid(cell_type~gene_set,scales='free') +
+-    scale_colour_manual(values=METHOD_COLORS) +
++    facet_grid(cell_type~gene_set,scales='free',labeller=labeller(gene_set=label_music_config)) +
++    scale_colour_manual(values=METHOD_COLORS,labels=label_music_config) +
+     labs(title='MuSiC: fração verdadeira versus estimada',
+          x='Fração verdadeira na mistura sintética (%)',
+          y='Fração estimada (%)',colour='Método',
+@@ -190,7 +208,7 @@
+                                         'expression_only','both'))]
+   p <- ggplot(dt,aes(x=cell_type,y=MAE_nuclear_pp,fill=method)) +
+     geom_col(position=position_dodge(width=.8),width=.72) +
+-    facet_grid(scenario~gene_set) +
++    facet_grid(scenario~gene_set,labeller=labeller(scenario=label_music_scenario,gene_set=label_music_config)) +
+     scale_fill_manual(values=METHOD_COLORS) +
+     labs(title='Auditoria sintética MuSiC versus MuSiC2',
+          subtitle='Erro absoluto médio em relação à composição nuclear simulada',
+--- a/scripts/visualization/07_regenerate_bisque_figures.R
++++ b/scripts/visualization/07_regenerate_bisque_figures.R
+@@ -154,8 +154,8 @@
+     scale_y_continuous(breaks=seq(0,100,25),limits=c(0,100),
+                        expand=expansion(mult=c(0,.02)))+
+     labs(title=paste("BisqueRNA —",ds,"— estimativas próximas de zero"),
+-         subtitle="Proporção zero estimada não comprova ausência biológica",
+-         x="Tipo celular",y="Amostras com estimativa zero (%)")+PLOT_THEME
++         subtitle="Limiar computacional: fração ≤ 10⁻¹⁰. Não comprova ausência biológica.",
++         x="Tipo celular",y="Amostras com fração ≤ 10⁻¹⁰ (%)")+PLOT_THEME
+   plot_save(p4,paste0(base,"zero_fraction"),10.8,6.6)
+ }
+ 
+@@ -164,8 +164,9 @@
+   facet_wrap(~dataset,ncol=2)+scale_fill_manual(values=PLOT_PALETTES$cell)+
+   scale_y_continuous(limits=c(0,100),breaks=seq(0,100,25),
+                      expand=expansion(mult=c(0,.02)))+
+-  labs(title="BisqueRNA — estimativas zero nas quatro coortes",
+-       x="Tipo celular",y="Amostras com estimativa zero (%)")+PLOT_THEME
++  labs(title="BisqueRNA — estimativas próximas de zero nas quatro coortes",
++       subtitle="Limiar computacional: fração ≤ 10⁻¹⁰",
++       x="Tipo celular",y="Amostras com fração ≤ 10⁻¹⁰ (%)")+PLOT_THEME
+ plot_save(p5,"07_all_zero_fraction",13.5,9.0)
+ p6 <- ggplot(variability,aes(x=cell_type,y=sd_pp,fill=cell_type))+
+   geom_col(show.legend=FALSE,color="#222222",linewidth=.15)+
+@@ -199,6 +200,13 @@
+     x[,`:=`(x_pp=100*fraction_reference_pool,y_pp=100*mean_bulk_estimate)]
+     ggplot(x,aes(x=x_pp,y=y_pp,color=scenario,shape=factor(replicate)))+
+       geom_point(size=3,alpha=.8)+facet_wrap(~cell_type,ncol=2,scales="free")+
++      scale_colour_discrete(labels=function(z) {
++        labels <- c(in_high="In elevado", in_low="In reduzido", opc_high="Opc elevado",
++                    opc_low="Opc reduzido", ref_like="Semelhante à referência", vascular_high="Vascular elevado")
++        a <- unname(labels[as.character(z)])
++        a[is.na(a)] <- as.character(z)[is.na(a)]
++        a
++      })+
+       labs(title="BisqueRNA — sensibilidade à composição nuclear de referência",
+            x="Núcleos na referência (%)",y="Estimativa média bulk (%)",
+            color="Cenário",shape="Repetição")+PLOT_THEME
+@@ -207,11 +215,21 @@
+   c("cell_type","mean_absolute_difference_pp","context_a","context_b"),
+   "07d_B_shared_control_context",function(x) {
+     x[,comparison:=paste(context_a,"versus",context_b)]
++    context_label <- function(z) {
++      z <- gsub("controls_plus_both", "Controles + HD e PD", z, fixed=TRUE)
++      z <- gsub("controls_plus_HD", "Controles + HD", z, fixed=TRUE)
++      z <- gsub("controls_plus_PD", "Controles + PD", z, fixed=TRUE)
++      z <- gsub("controls_only", "Só controles", z, fixed=TRUE)
++      z <- gsub(" versus ", " × ", z, fixed=TRUE)
++      z
++    }
+     ggplot(x,aes(x=cell_type,y=mean_absolute_difference_pp,fill=comparison))+
+       geom_col(position=position_dodge(width=.82),width=.72,color="#222222",linewidth=.2)+
+       labs(title="BisqueRNA — controles compartilhados em contextos distintos",
+            x="Tipo celular",y="Diferença absoluta média (pontos percentuais)",
+-           fill="Comparação")+PLOT_THEME
++           fill="Comparação")+scale_fill_discrete(labels=context_label)+
++      guides(fill=guide_legend(ncol=2,byrow=TRUE))+
++      PLOT_THEME+theme(legend.position="bottom",legend.text=element_text(size=9))
+   })
+ optional_plot("C/07d_C_metrics_by_type.tsv",
+   c("cell_type","mae_nucleus_pp","mae_rna_pp"),
+@@ -233,7 +251,7 @@
+     ggplot(x,aes(x=truth_pp,y=estimated_pp,color=factor(holdout)))+
+       geom_abline(intercept=0,slope=1,linetype="dashed",color="#555555")+
+       geom_point(size=2.4,alpha=.75)+facet_wrap(~cell_type,ncol=2,scales="free")+
+-      labs(title="BisqueRNA — verdade versus estimativa nas misturas sintéticas",
++      labs(title="BisqueRNA — fração nuclear definida versus estimada",
+            x="Fração nuclear definida (%)",y="Proporção estimada (%)",
+            color="Doador excluído")+PLOT_THEME
+   })
+--- a/scripts/visualization/08_regenerate_dtangle_figures.R
++++ b/scripts/visualization/08_regenerate_dtangle_figures.R
+@@ -24,6 +24,13 @@
+ TYPES <- c('Ex','In','Ast','Oli','Opc','Mic','End','Per')
+ SETS <- c('GSE125583','ROSMAP','GSE64810','GSE68719')
+ DISEASE <- c(GSE125583='AD', ROSMAP='AD', GSE64810='HD', GSE68719='PD')
++# Rótulos curtos apenas para exibição das condições 08c e 08d.
++REF_CONDITION_LABELS <- c(
++  donor_quantile='Por doador\ncom normalização\nquantílica',
++  donor_raw='Por doador\nsem normalização\nquantílica',
++  pooled_quantile='Agregada\ncom normalização\nquantílica',
++  pooled_raw='Agregada\nsem normalização\nquantílica'
++)
+ MAIN <- 'pooled_counts'
+ SENS <- 'donor_pseudobulk_mean_cpm'
+ PLOT_THEME <- tcc_theme(13) + theme(
+@@ -166,8 +173,11 @@
+     scale_y_continuous(breaks=seq(0,100,25),limits=c(0,100),
+                        expand=expansion(mult=c(0,.03)))+
+     labs(title=paste('dtangle 08e —',ds,'— estimativas próximas de zero'),
+-         subtitle='Zero computacional não implica ausência biológica',
+-         x='Tipo celular',y='Amostras com estimativa zero (%)')+PLOT_THEME
++         subtitle='Limiar computacional: fração ≤ 10⁻¹⁰. Não implica ausência biológica.',
++         x='Tipo celular',y='Amostras com fração ≤ 10⁻¹⁰ (%)')+PLOT_THEME
++  if (all(is.finite(variability$frac_zero)) && all(variability$frac_zero == 0)) {
++    p4 <- p4 + geom_text(aes(x=cell_type,y=0,label='0%'),vjust=-.6,size=3.5,inherit.aes=FALSE,show.legend=FALSE)
++  }
+   save_plot(p4,paste0(pre,'zero_fraction'),'08e',11,7)
+ }
+ 
+@@ -259,15 +269,13 @@
+   p <- ggplot(c08,aes(x=condition,y=vascular_mean_percent,fill=condition))+
+     geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
+     facet_wrap(~dataset,ncol=2,scales='free_y')+
+-    scale_x_discrete(labels=c(donor_quantile='Por doador\ncom normalização quantílica',
+-                              donor_raw='Por doador\nsem normalização quantílica',
+-                              pooled_quantile='Agregada\ncom normalização quantílica',
+-                              pooled_raw='Agregada\nsem normalização quantílica'))+
++    scale_x_discrete(labels=REF_CONDITION_LABELS)+
+     labs(title='dtangle 08c — sensibilidade à normalização da referência',
+          subtitle='Variantes metodológicas. Não constituem validação externa',
+          x='Configuração da referência',y='Fração vascular estimada (%)')+
+-    PLOT_THEME+theme(axis.text.x=element_text(angle=30,hjust=1,vjust=1))
+-  save_plot(p,'08c_vascular_by_condition','08c',14,9)
++    PLOT_THEME+theme(axis.text.x=element_text(angle=25,hjust=.85,vjust=1,size=10),
++                     plot.margin=margin(12,25,18,48),panel.spacing=grid::unit(1.5,'lines'))
++  save_plot(p,'08c_vascular_by_condition','08c',14,9.5)
+ }
+ 
+ d08 <- optional_table(file.path(OLD,'08d_synthetic_validation','08d_metrics_by_condition.tsv'),
+@@ -277,11 +285,13 @@
+   if (nrow(d08)) {
+     p <- ggplot(d08,aes(x=condition,y=mae_nucleus_pp,fill=condition))+
+       geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
++      scale_x_discrete(labels=REF_CONDITION_LABELS)+
+       labs(title='dtangle 08d — erro na validação sintética',
+            subtitle='Marcadores definidos somente no treino (referência Mathys)',
+            x='Configuração',y='MAE da fração nuclear (pp)')+
+-      PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))
+-    save_plot(p,'08d_synthetic_mae','08d',12.5,7.8)
++      PLOT_THEME+theme(axis.text.x=element_text(angle=25,hjust=.85,vjust=1,size=10),
++                       plot.margin=margin(12,25,18,40))
++    save_plot(p,'08d_synthetic_mae','08d',12.5,8.5)
+   } else record('08d_synthetic_mae','08d','SKIP','Nenhum registro train_only')
+ }
+ 
+--- a/scripts/visualization/09_regenerate_method_comparison_figures.R
++++ b/scripts/visualization/09_regenerate_method_comparison_figures.R
+@@ -181,7 +181,9 @@
+            method=fmt_method(method),cell_type=fmt_cell(cell_type))]
+ p_sd <- ggplot(v_sd,aes(x=cell_type,y=method,fill=sd_pp))+
+   geom_tile(color='white',linewidth=.4)+
+-  geom_text(aes(label=sprintf('%.1f',sd_pp)),size=3)+
++  geom_text(aes(label=sprintf('%.1f',sd_pp),
++                colour=ifelse(sd_pp >= 0.80 * max(sd_pp,na.rm=TRUE),'white','black')),size=3)+
++  scale_colour_identity()+
+   facet_wrap(~dataset,ncol=2)+
+   scale_fill_gradient(low='#F8FAFC',high='#176B73')+
+   labs(title='Variabilidade entre indivíduos',
+--- a/scripts/visualization/12_regenerate_bmind_pilot_figures.R
++++ b/scripts/visualization/12_regenerate_bmind_pilot_figures.R
+@@ -131,7 +131,7 @@
+                  alpha=.78,size=2,color='#525252')+
+       labs(title=paste('bMIND',st,'— variância residual por gene'),
+            subtitle=paste0('Distribuição a priori: ',prior_name,
+-             '; cada ponto representa uma cadeia de MCMC\nCaixas resumem as cadeias por gene'),
++             '. Cada ponto representa uma cadeia de MCMC\nCaixas resumem as cadeias por gene'),
+            x='Gene (piloto técnico)',y='Mediana a posteriori da variância residual')+
+       base_theme()+theme(axis.text.x=element_text(angle=45,hjust=1))
+     export(st,name,p,x$path,if(st=='12f') 15 else 12,7.5)

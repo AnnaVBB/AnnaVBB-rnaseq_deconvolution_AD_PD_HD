@@ -87,7 +87,7 @@ plot_conv <- ggplot(cv, aes(x = reorder(run_label, nonconvergence_rate),
   coord_flip(ylim = c(0, max(55, 100 * max(cv$nonconvergence_rate) * 1.2)), clip = "off") +
   labs(title = "MuSiC2 — casos que não convergiram", x = NULL,
        y = "Percentual das amostras de doença (%)",
-       caption = "Convergência das iterações de MuSiC2; não representa falha de todas as amostras.") +
+       caption = "Convergência das iterações de MuSiC2. Não representa falha de todas as amostras.") +
   plot_theme
 tcc_ggsave(file.path(plot_root, "06b_01_nao_convergencia.png"), plot_conv, width = 11, height = 6.2)
 
@@ -122,7 +122,7 @@ tcc_ggsave(file.path(plot_root, "06b_02_mapa_zeros.png"), plot_zero, width = 11.
 # ---------------------------------------------------------------------------
 mean_comp <- main[, .(mean_proportion = mean(proportion)),
                   by = .(dataset, disease, group, cell_type)]
-mean_comp[, condition_label := paste(as.character(dataset), as.character(group), sep = " · ")]
+mean_comp[, condition_label := paste(as.character(dataset), ifelse(group == "Control", "Controle", as.character(group)), sep = " · ")]
 mean_comp[, condition_label := factor(condition_label,
                                     levels = unique(mean_comp$condition_label))]
 plot_mix <- ggplot(mean_comp, aes(x = condition_label, y = 100 * mean_proportion,
@@ -132,7 +132,7 @@ plot_mix <- ggplot(mean_comp, aes(x = condition_label, y = 100 * mean_proportion
   coord_flip() +
   labs(title = "MuSiC2 — composição média estimada por coorte e grupo",
        x = NULL, y = "Contribuição estimada (%)", fill = "Tipo celular",
-       caption = "Descrição, NÃO inferência. In e Opc são praticamente zerados. Não comparar coortes como amostras equivalentes.") +
+       caption = "Análise descritiva, sem inferência. In e Opc apresentam muitas estimativas nulas. Não comparar coortes como amostras equivalentes.") +
   plot_theme
 tcc_ggsave(file.path(plot_root, "06b_03_composicao_media.png"), plot_mix, width = 13, height = 8)
 
@@ -146,11 +146,12 @@ for (ds in dataset_order) {
   plot_box <- ggplot(dd, aes(x = group, y = 100 * proportion, fill = group)) +
     geom_boxplot(outlier.alpha = 0.40, outlier.size = 1.25,
                  colour = "#334155", linewidth = 0.35) +
-    scale_fill_manual(values = condition_colors, drop = FALSE) +
+    scale_fill_manual(values = condition_colors, drop = TRUE, guide = "none") +
+    scale_x_discrete(labels = function(x) ifelse(x == "Control", "Controle", x)) +
     facet_wrap(~cell_type, scales = "free_y", ncol = 4) +
     labs(title = paste0("MuSiC2 — distribuições individuais: ", ds),
          subtitle = "Referência main24 / top300", x = "Grupo", y = "Estimativa (%)",
-         caption = "Cada ponto extremo é uma amostra; eixo Y muda entre facetas. Resultados ainda não validados.") +
+         caption = "Cada ponto extremo representa uma amostra. Eixos Y independentes. Sem validação biológica externa.") +
     plot_theme +
     theme(axis.text.x = element_text(angle = 45, hjust = 1),
           strip.text = element_text(face = "bold"))
@@ -182,7 +183,7 @@ if (nrow(ra) > 0L && nrow(rb) > 0L) {
     scale_fill_manual(values = cell_colors, guide = "none") +
     labs(title = "ROSMAP — impacto de remover 3 doadores da referência",
          x = "Tipo celular", y = "Diferença absoluta média (pontos percentuais)",
-         caption = "Comparação pareada das mesmas 144 amostras; não demonstra causa da diferença.") +
+         caption = "Comparação pareada das mesmas 144 amostras. Não demonstra causa da diferença.") +
     plot_theme
   tcc_ggsave(file.path(plot_root, "06b_05_ROSMAP_sensibilidade.png"), plot_overlap,
          width = 10.5, height = 6.5)

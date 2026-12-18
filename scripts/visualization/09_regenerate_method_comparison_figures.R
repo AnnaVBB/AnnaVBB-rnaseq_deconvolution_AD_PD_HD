@@ -181,7 +181,9 @@ v_sd[,`:=`(dataset=factor(dataset,levels=c('ROSMAP','GSE125583','GSE64810','GSE6
            method=fmt_method(method),cell_type=fmt_cell(cell_type))]
 p_sd <- ggplot(v_sd,aes(x=cell_type,y=method,fill=sd_pp))+
   geom_tile(color='white',linewidth=.4)+
-  geom_text(aes(label=sprintf('%.1f',sd_pp)),size=3)+
+  geom_text(aes(label=sprintf('%.1f',sd_pp),
+                colour=ifelse(sd_pp >= 0.80 * max(sd_pp,na.rm=TRUE),'white','black')),size=3)+
+  scale_colour_identity()+
   facet_wrap(~dataset,ncol=2)+
   scale_fill_gradient(low='#F8FAFC',high='#176B73')+
   labs(title='Variabilidade entre indivíduos',

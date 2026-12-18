@@ -24,6 +24,13 @@ dir.create(OUT, recursive=TRUE, showWarnings=FALSE)
 TYPES <- c('Ex','In','Ast','Oli','Opc','Mic','End','Per')
 SETS <- c('GSE125583','ROSMAP','GSE64810','GSE68719')
 DISEASE <- c(GSE125583='AD', ROSMAP='AD', GSE64810='HD', GSE68719='PD')
+# Rótulos curtos apenas para exibição das condições 08c e 08d.
+REF_CONDITION_LABELS <- c(
+  donor_quantile='Por doador\ncom normalização\nquantílica',
+  donor_raw='Por doador\nsem normalização\nquantílica',
+  pooled_quantile='Agregada\ncom normalização\nquantílica',
+  pooled_raw='Agregada\nsem normalização\nquantílica'
+)
 MAIN <- 'pooled_counts'
 SENS <- 'donor_pseudobulk_mean_cpm'
 PLOT_THEME <- tcc_theme(13) + theme(
@@ -125,7 +132,8 @@ for (ds in SETS) {
     geom_point(position=position_jitter(width=.12,height=0,seed=20261021L),
                alpha=.32,size=.8,color='#353535')+
     facet_wrap(~cell_type,ncol=4,scales='free_y')+
-    scale_fill_manual(values=colors,drop=FALSE)+
+    scale_fill_manual(values=colors,drop=FALSE,labels=function(x) ifelse(x=='Control','Controle',x))+
+    scale_x_discrete(labels=function(x) ifelse(x=='Control','Controle',x))+
     scale_y_continuous(expand=expansion(mult=c(.12,.22)))+
     coord_cartesian(clip='off')+
     labs(title=paste('dtangle 08e —',ds,'— proporções individuais'),
@@ -141,6 +149,7 @@ for (ds in SETS) {
   p2 <- ggplot(avg,aes(x=group,y=mean_pp,fill=cell_type))+
     geom_col(width=.56,color='white',linewidth=.15)+
     scale_fill_manual(values=PLOT_PALETTES$cell,drop=FALSE)+
+    scale_x_discrete(labels=function(x) ifelse(x=='Control','Controle',x))+
     scale_y_continuous(breaks=seq(0,100,25),expand=expansion(mult=c(0,.02)))+
     coord_cartesian(ylim=c(0,100))+
     labs(title=paste('dtangle 08e —',ds,'— composição média'),
@@ -164,8 +173,11 @@ for (ds in SETS) {
     scale_y_continuous(breaks=seq(0,100,25),limits=c(0,100),
                        expand=expansion(mult=c(0,.03)))+
     labs(title=paste('dtangle 08e —',ds,'— estimativas próximas de zero'),
-         subtitle='Zero computacional não implica ausência biológica',
-         x='Tipo celular',y='Amostras com estimativa zero (%)')+PLOT_THEME
+         subtitle='Limiar computacional: fração ≤ 10⁻¹⁰. Não implica ausência biológica.',
+         x='Tipo celular',y='Amostras com fração ≤ 10⁻¹⁰ (%)')+PLOT_THEME
+  if (all(is.finite(variability$frac_zero)) && all(variability$frac_zero == 0)) {
+    p4 <- p4 + geom_text(aes(x=cell_type,y=0,label='0%'),vjust=-.6,size=3.5,inherit.aes=FALSE,show.legend=FALSE)
+  }
   save_plot(p4,paste0(pre,'zero_fraction'),'08e',11,7)
 }
 
@@ -218,7 +230,8 @@ if (nrow(other_e)) {
   p <- ggplot(m,aes(x=cell_type,y=mean_pct,fill=reference_mode))+
     geom_col(position=position_dodge(width=.75),width=.67,color='#303030',linewidth=.1)+
     facet_wrap(~dataset,ncol=2,scales='free_y')+
-    scale_fill_manual(values=c(pooled_counts='#264653',mean_nucleus_cpm='#999999'))+
+    scale_fill_manual(values=c(pooled_counts='#264653',mean_nucleus_cpm='#999999'),
+      labels=c(pooled_counts='Contagens agregadas',mean_nucleus_cpm='Média do CPM por núcleo'))+
     labs(title='dtangle 08e — representações alternativas da referência',
          subtitle='Principal: contagens agregadas. Sensibilidade: média do CPM por núcleo',
          x='Tipo celular',y='Proporção média estimada (%)',fill='Representação')+PLOT_THEME
@@ -256,15 +269,13 @@ if (!is.null(c08)) {
   p <- ggplot(c08,aes(x=condition,y=vascular_mean_percent,fill=condition))+
     geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
     facet_wrap(~dataset,ncol=2,scales='free_y')+
-    scale_x_discrete(labels=c(donor_quantile='Por doador\ncom normalização quantílica',
-                              donor_raw='Por doador\nSem normalização quantílica',
-                              pooled_quantile='Agregada\ncom normalização quantílica',
-                              pooled_raw='Agregada\nSem normalização quantílica'))+
+    scale_x_discrete(labels=REF_CONDITION_LABELS)+
     labs(title='dtangle 08c — sensibilidade à normalização da referência',
          subtitle='Variantes metodológicas. Não constituem validação externa',
          x='Configuração da referência',y='Fração vascular estimada (%)')+
-    PLOT_THEME+theme(axis.text.x=element_text(angle=30,hjust=1,vjust=1))
-  save_plot(p,'08c_vascular_by_condition','08c',14,9)
+    PLOT_THEME+theme(axis.text.x=element_text(angle=25,hjust=.85,vjust=1,size=10),
+                     plot.margin=margin(12,25,18,48),panel.spacing=grid::unit(1.5,'lines'))
+  save_plot(p,'08c_vascular_by_condition','08c',14,9.5)
 }
 
 d08 <- optional_table(file.path(OLD,'08d_synthetic_validation','08d_metrics_by_condition.tsv'),
@@ -274,11 +285,13 @@ if (!is.null(d08)) {
   if (nrow(d08)) {
     p <- ggplot(d08,aes(x=condition,y=mae_nucleus_pp,fill=condition))+
       geom_col(color='#282828',linewidth=.16,width=.7,show.legend=FALSE)+
+      scale_x_discrete(labels=REF_CONDITION_LABELS)+
       labs(title='dtangle 08d — erro na validação sintética',
            subtitle='Marcadores definidos somente no treino (referência Mathys)',
            x='Configuração',y='MAE da fração nuclear (pp)')+
-      PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))
-    save_plot(p,'08d_synthetic_mae','08d',12.5,7.8)
+      PLOT_THEME+theme(axis.text.x=element_text(angle=25,hjust=.85,vjust=1,size=10),
+                       plot.margin=margin(12,25,18,40))
+    save_plot(p,'08d_synthetic_mae','08d',12.5,8.5)
   } else record('08d_synthetic_mae','08d','SKIP','Nenhum registro train_only')
 }
 
@@ -287,7 +300,8 @@ f08 <- optional_table(file.path(OLD,'08f_synthetic_validation','08f_metrics_glob
 if (!is.null(f08)) {
   p <- ggplot(f08,aes(x=reference_mode,y=mae_nucleus_pp,fill=reference_mode))+
     geom_col(color='#282828',linewidth=.16,width=.66,show.legend=FALSE)+
-    labs(title='dtangle 08f — erro na validação sintética LODO',
+    scale_x_discrete(labels=c(pooled_counts='Contagens agregadas',mean_nucleus_cpm='Média do CPM por núcleo'))+
+    labs(title='dtangle 08f — erro na validação sintética por doador',
          subtitle='MAE de frações nucleares em misturas sintéticas, não em bulk real',
          x='Representação da referência',y='MAE nuclear (pp)')+
     PLOT_THEME+theme(axis.text.x=element_text(angle=22,hjust=1))

@@ -21,6 +21,21 @@ SETTING_COLORS <- c('top300 / MuSiC_weighted'='#168C83',
                     'allgenes / NNLS_unweighted'='#B5708B')
 CONDITION_COLORS <- c(Control='#656565',PLOT_PALETTES$disease)
 STAGES <- list()
+# Tradução exclusiva da camada de apresentação.
+label_music_config <- function(x) {
+  x <- gsub('allgenes', 'Todos os genes', x, fixed=TRUE)
+  x <- gsub('MuSiC_weighted', 'MuSiC ponderado', x, fixed=TRUE)
+  x <- gsub('NNLS_unweighted', 'NNLS não ponderado', x, fixed=TRUE)
+  x <- gsub('top300_train_only', 'Top300 (treino)', x, fixed=TRUE)
+  x
+}
+label_music_scenario <- function(x) {
+  labels <- c(baseline='Cenário basal', composition_only='Só composição',
+              expression_only='Só expressão', both='Composição e expressão')
+  out <- unname(labels[as.character(x)])
+  out[is.na(out)] <- as.character(x)[is.na(out)]
+  out
+}
 
 read_stage <- function(stage, filename, mandatory_cols) {
   path <- file.path(ROOT,stage,filename)
@@ -67,7 +82,7 @@ if (!is.null(a)) {
     measure.vars=c('music_zero_fraction','music2_zero_fraction'),
     variable.name='method',value.name='zero_fraction')
   z[,method:=ifelse(method=='music_zero_fraction','MuSiC','MuSiC2')]
-  z[,condition:=paste(dataset,reference_version,group,sep=' / ')]
+  z[,condition:=paste(dataset,reference_version,ifelse(group=='Control','Controle',group),sep=' / ')]
   p <- ggplot(z,aes(x=condition,y=100*zero_fraction,fill=method)) +
     geom_col(position=position_dodge(width=.8),width=.7) +
     scale_fill_manual(values=METHOD_COLORS) +
@@ -88,8 +103,8 @@ if (!is.null(b)) {
       geom_abline(intercept=0,slope=1,linetype='dashed',colour='#64748B') +
       geom_point(alpha=.50,size=1.2) +
       facet_wrap(~cell_type,scales='free',ncol=4) +
-      scale_colour_manual(values=CONDITION_COLORS) +
-      labs(title=paste('Concordância MuSiC vs MuSiC2 —',ds),
+      scale_colour_manual(values=CONDITION_COLORS,labels=function(x) ifelse(x=='Control','Controle',x)) +
+      labs(title=paste('Concordância MuSiC versus MuSiC2 —',ds),
            x='MuSiC convencional (%)',y='MuSiC2 (%)',colour='Grupo',
            caption='Comparações pareadas com eixos livres por tipo celular.') + theme_music()
     save_figure('06c',paste0('06c_concordance_',ds,'.png'),p,14,8.5)
@@ -122,6 +137,7 @@ if(!is.null(a)) {
   p <- ggplot(a,aes(x=condition,y=100*fraction_zero,fill=condition)) +
     geom_col(width=.74) + facet_grid(cell_type~dataset) +
     scale_fill_manual(values=SETTING_COLORS,drop=FALSE,guide='none') +
+    scale_x_discrete(labels=label_music_config) +
     scale_y_continuous(limits=c(0,100)) +
     labs(title='MuSiC/NNLS: zeros por seleção de genes',
          x='Genes / estimador',y='Estimativas exatamente zero (%)',
@@ -132,6 +148,7 @@ if(!is.null(a)) {
   p2 <- ggplot(dt,aes(x=condition,y=100*mean_proportion,fill=condition)) +
     geom_col(width=.7) + facet_grid(cell_type~dataset,scales='free_y') +
     scale_fill_manual(values=SETTING_COLORS,guide='none') +
+    scale_x_discrete(labels=label_music_config) +
     labs(title='MuSiC/NNLS: composição média por configuração',
          x='Genes / estimador',y='Proporção média estimada (%)',
          caption='Escalas Y independentes. Não equivale à validação de exatidão.') +
@@ -145,7 +162,8 @@ a <- read_stage('MuSiC_Synthetic_Validation','06f_metrics_by_type.tsv',
 if(!is.null(a)) {
   p <- ggplot(a,aes(x=cell_type,y=mean_absolute_error_pp,fill=method)) +
     geom_col(position=position_dodge(width=.8),width=.7) +
-    facet_wrap(~gene_set) + scale_fill_manual(values=METHOD_COLORS) +
+    facet_wrap(~gene_set, labeller=labeller(gene_set=label_music_config)) +
+    scale_fill_manual(values=METHOD_COLORS,labels=label_music_config) +
     labs(title='MuSiC: erro absoluto nas misturas sintéticas',
          x='Tipo celular',y='Erro absoluto médio (pontos percentuais)',fill='Método',
          caption='Validação interna derivada da referência. Não demonstra precisão em bulk real.') +
@@ -158,8 +176,8 @@ if(!is.null(b)) {
   p <- ggplot(b,aes(x=100*true_fraction,y=100*estimated_fraction,colour=method)) +
     geom_abline(slope=1,intercept=0,linetype='dashed',colour='#64748B') +
     geom_point(alpha=.55,size=1.25) +
-    facet_grid(cell_type~gene_set,scales='free') +
-    scale_colour_manual(values=METHOD_COLORS) +
+    facet_grid(cell_type~gene_set,scales='free',labeller=labeller(gene_set=label_music_config)) +
+    scale_colour_manual(values=METHOD_COLORS,labels=label_music_config) +
     labs(title='MuSiC: fração verdadeira versus estimada',
          x='Fração verdadeira na mistura sintética (%)',
          y='Fração estimada (%)',colour='Método',
@@ -190,7 +208,7 @@ for(mode in c('full')) {
                                         'expression_only','both'))]
   p <- ggplot(dt,aes(x=cell_type,y=MAE_nuclear_pp,fill=method)) +
     geom_col(position=position_dodge(width=.8),width=.72) +
-    facet_grid(scenario~gene_set) +
+    facet_grid(scenario~gene_set,labeller=labeller(scenario=label_music_scenario,gene_set=label_music_config)) +
     scale_fill_manual(values=METHOD_COLORS) +
     labs(title='Auditoria sintética MuSiC versus MuSiC2',
          subtitle='Erro absoluto médio em relação à composição nuclear simulada',

@@ -58,6 +58,7 @@ forest<-function(sc,fam,name,w,h){
     geom_segment(aes(x=gls_ci_low_pp,xend=gls_ci_high_pp,yend=item),linewidth=.8)+
     geom_point(aes(shape=sig),size=3.2,stroke=.85)+
     scale_color_manual(values=colors)+
+    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
     scale_shape_manual(values=c('Sem conjunção BH'=1,'Conjunção BH < 0,05'=16),drop=FALSE)+
     labs(title=paste('Efeito conjunto AD–HD–PD |',scenario),
       subtitle='GLS de efeito comum (IC 95%) com dependência HD–PD. A conjunção direcional BH é um teste distinto.',
@@ -79,7 +80,9 @@ p<-ggplot(z,aes(x=gls_effect_pp,y=endpoint_label,color=method))+
   geom_segment(aes(x=gls_ci_low_pp,xend=gls_ci_high_pp,yend=endpoint_label),
     position=position_dodge(width=.6),linewidth=.65)+
   geom_point(position=position_dodge(width=.6),size=2.1)+
-  facet_grid(family~method,scales='free_y',space='free_y')+
+  facet_grid(family~method,scales='free_y',space='free_y',
+    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   scale_color_manual(values=PLOT_PALETTES$method)+
   labs(title='Inferência GLS por método — coortes principais',
     subtitle='Estimativas médias com covariância HD–PD. Não implicam efeito na mesma direção nas três doenças.',
@@ -97,7 +100,9 @@ u[,neglog10q:=-log10(pmax(q,1e-16))]
 p<-ggplot(u,aes(x=neglog10q,y=endpoint_label,shape=correction))+
   geom_vline(xintercept=-log10(.05),linetype='dashed',color='#B91C1C')+
   geom_point(size=2.9,position=position_identity())+
-  facet_grid(family~scenario_label,scales='free_y',space='free_y')+
+  facet_grid(family~scenario_label,scales='free_y',space='free_y',
+    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   scale_shape_manual(values=c(BH=16,BY=1))+
   labs(title='Conjunção direcional nas três doenças — dtangle',
     subtitle='BH e BY por família de testes. Linha indica FDR = 0,05, não o valor de p do GLS.',
@@ -112,7 +117,9 @@ p<-ggplot(cz,aes(x=correlation_HD_PD,y=endpoint_label))+
   geom_vline(xintercept=0,linetype='dashed',color='grey55')+
   geom_segment(aes(x=0,xend=correlation_HD_PD,yend=endpoint_label),color='#5F6470',linewidth=.75)+
   geom_point(color='#264653',size=3)+
-  facet_grid(family~.,scales='free_y',space='free_y')+
+  facet_grid(family~.,scales='free_y',space='free_y',
+    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   labs(title='Dependência HD–PD induzida por controles compartilhados',
     subtitle='Correlação entre componentes HC3 dos efeitos (44 controles compartilhados).',
     x='Correlação dos efeitos estimados HD–PD',y='Tipo/agrupamento celular')+THEME
@@ -127,7 +134,9 @@ p<-ggplot(q,aes(x=difference,y=endpoint_label))+
   geom_vline(xintercept=0,linetype='dashed',color='grey60')+
   geom_segment(aes(x=0,xend=difference,yend=endpoint_label),color='#777777',linewidth=.7)+
   geom_point(size=3,color='#7B2CBF')+
-  facet_grid(family~.,scales='free_y',space='free_y')+
+  facet_grid(family~.,scales='free_y',space='free_y',
+    labeller=labeller(family=c(cell='Tipos celulares',cell_group='Agrupamentos celulares')))+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   labs(title='Sensibilidade à troca da coorte de Alzheimer — dtangle',
     subtitle='Diferença descritiva entre GLS com ROSMAP e com GSE125583. Não é teste formal entre cenários.',
     x='GLS com ROSMAP − GLS com GSE125583 (pontos percentuais)',
@@ -148,6 +157,7 @@ for(kind in c('cell','cell_group')){
     geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.7)+
     geom_point(size=2.7)+facet_wrap(~cohort,ncol=2,scales='free_x')+
     scale_color_manual(values=pal)+
+    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
     labs(title=if(kind=='cell')'Efeitos ajustados por coorte — tipos celulares' else 'Efeitos ajustados por coorte — agrupamentos',
       subtitle='Resultados 11/11b: estimativas individuais HC3. Não equivalem a GLS ou teste de conjunção.',
       x='Efeito caso − controle (pontos percentuais)',y='Tipo/agrupamento celular')+

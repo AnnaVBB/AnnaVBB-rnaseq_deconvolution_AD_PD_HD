@@ -87,7 +87,8 @@ save_plot <- function(p, stem, width=15, height=9) {
 
 add_foreground <- function(p, kind) {
   colors <- if(kind=='cell') PLOT_PALETTES$cell else PLOT_PALETTES$cell_group
-  p+scale_color_manual(values=colors,drop=FALSE)+THEME
+  p+scale_color_manual(values=colors,drop=FALSE)+
+    scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+THEME
 }
 
 forest <- function(x, kind, title, subtitle, facets=2L, xlab='Diferença ajustada (pontos percentuais)') {
@@ -118,7 +119,7 @@ long[,sample_label:=factor(LABELS[dataset],levels=unname(LABELS[DS]))]
 p <- ggplot(long,aes(x=sample_label,y=n,fill=group_color,group=case_status))+
   geom_col(position=position_dodge(width=.75),width=.63,color='#343434',linewidth=.22)+
   geom_text(aes(label=n),position=position_dodge(width=.75),vjust=-.4,size=4.3)+
-  scale_fill_manual(values=DISEASE_COLORS,drop=FALSE)+
+  scale_fill_manual(values=DISEASE_COLORS,drop=FALSE,labels=function(x) ifelse(x=='Control','Controle',x))+
   scale_y_continuous(expand=expansion(mult=c(0,.13)))+
   labs(title='Amostras utilizadas nos modelos ajustados',
        subtitle='GSE125583: 288 amostras nos modelos. ROSMAP: coorte de validação.',
@@ -130,7 +131,7 @@ save_plot(p,'10_01_adjusted_sample_sizes',15.5,7.5)
 Apass <- A[status=='PASS']
 p <- forest(Apass[method=='dtangle' & dataset%in%PRIMARY], 'cell',
   'dtangle (08e) — tipos celulares nas coortes principais',
-  'OLS ajustado com SE HC3 e IC 95%; frações relativas de RNA, não contagem absoluta de células.',3L)
+  'OLS ajustado com EP HC3 e IC de 95%. Frações relativas de RNA, não contagem absoluta de células.',3L)
 save_plot(p,'11_01_dtangle_primary',18,8.5)
 p <- forest(Apass[method=='dtangle' & dataset%in%c('GSE125583','ROSMAP')], 'cell',
   'Alzheimer — coorte principal e validação',
@@ -159,7 +160,8 @@ p <- ggplot(zc,aes(x=effect,y=item,color=cell_type))+
   geom_vline(xintercept=0,linetype='dashed',color='#6B7280')+
   geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.7)+
   geom_point(size=2.2)+
-  facet_grid(scale~cohort,scales='free_x')+
+  facet_grid(scale~cohort,scales='free_x',
+    labeller=labeller(scale=c('clr_1e-4'='CLR (10⁻⁴)','clr_1e-5'='CLR (10⁻⁵)')))+
   scale_color_manual(values=PLOT_PALETTES$cell)+
   labs(title='Sensibilidade CLR do dtangle — tipos celulares',
        subtitle='Coeficientes em escala logarítmica de razões, não em pontos percentuais. Pseudocontagens avaliadas separadamente.',
@@ -171,11 +173,11 @@ save_plot(p,'11_04_dtangle_clr_sensitivity',19,11.5)
 Bpass <- B[status=='PASS']
 p <- forest(Bpass[method=='dtangle' & dataset%in%PRIMARY], 'group',
             'dtangle (08e) — agrupamentos celulares, coortes principais',
-            'Grupos reajustados diretamente: Ex+In, Oli+Opc e End+Per; SE HC3 e IC 95%.',3L)
+            'Grupos reajustados diretamente: Ex+In, Oli+Opc e End+Per (EP HC3 e IC de 95%).',3L)
 save_plot(p,'11b_01_grouped_dtangle_primary',18,7.2)
 p <- forest(Bpass[method=='dtangle' & dataset%in%c('GSE125583','ROSMAP')], 'group',
-            'Alzheimer — agrupamentos celulares: principal vs validação',
-            'Coortes e regiões distintas; avaliar consistência, não apenas significância.',2L)
+            'Alzheimer — agrupamentos celulares: principal versus validação',
+            'Coortes e regiões distintas. Avaliar consistência, não apenas significância.',2L)
 save_plot(p,'11b_02_grouped_ad_validation',16,7.2)
 
 z <- fmt(Bpass,'group')
@@ -187,6 +189,7 @@ p <- ggplot(z,aes(x=effect,y=item,color=group_type))+
   geom_point(size=2.3)+
   facet_wrap(~panel,ncol=4,scales='free_x')+
   scale_color_manual(values=PLOT_PALETTES$cell_group)+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   labs(title='Agrupamentos celulares — modelos ajustados por método',
        subtitle='Agrupamentos somados por amostra e modelos reajustados. Não somar p-valores ou efeitos individuais.',
        x='Casos − controles (pontos percentuais)',y='Agrupamento')+
@@ -199,8 +202,10 @@ p <- ggplot(z,aes(x=effect,y=item,color=group_type))+
   geom_vline(xintercept=0,linetype='dashed',color='#6B7280')+
   geom_segment(aes(x=ci_low,xend=ci_high,yend=item),linewidth=.8)+
   geom_point(size=2.4)+
-  facet_grid(scale~cohort,scales='free_x')+
+  facet_grid(scale~cohort,scales='free_x',
+    labeller=labeller(scale=c('clr_1e-4'='CLR (10⁻⁴)','clr_1e-5'='CLR (10⁻⁵)')))+
   scale_color_manual(values=PLOT_PALETTES$cell_group)+
+  scale_y_discrete(labels=function(x) ifelse(x=='Neuronios','Neurônios',x))+
   labs(title='Sensibilidade CLR — agrupamentos celulares (dtangle)',
        subtitle='Coeficientes CLR em escala logarítmica de razões, não em pontos percentuais. Cinco compartimentos, incluindo Ast e Mic.',
        x='Coeficiente ajustado CLR (logaritmo de razões)',y='Agrupamento')+

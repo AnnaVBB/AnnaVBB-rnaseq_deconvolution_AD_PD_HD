@@ -131,7 +131,7 @@ for (st in c('12d','12e','12f')) {
                  alpha=.78,size=2,color='#525252')+
       labs(title=paste('bMIND',st,'— variância residual por gene'),
            subtitle=paste0('Distribuição a priori: ',prior_name,
-             '; cada ponto representa uma cadeia de MCMC\nCaixas resumem as cadeias por gene'),
+             '. Cada ponto representa uma cadeia de MCMC\nCaixas resumem as cadeias por gene'),
            x='Gene (piloto técnico)',y='Mediana a posteriori da variância residual')+
       base_theme()+theme(axis.text.x=element_text(angle=45,hjust=1))
     export(st,name,p,x$path,if(st=='12f') 15 else 12,7.5)
