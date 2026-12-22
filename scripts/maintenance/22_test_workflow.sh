@@ -27,7 +27,7 @@ run_check() {
 base=(snakemake -s "$workflow" --cores 1)
 run_check version snakemake --version
 run_check list_rules "${base[@]}" --list-rules
-for target in phase01 phase01b phase01c phase02_reference phase02_main figures_phase02 phase02_bmind reports_phase01 reports_cohort_ad reports_phase02 reports all; do
+for target in phase01 phase01b phase01c phase02_reference phase02_main figures_phase01 figures_phase02 phase02_bmind reports_phase01 reports_cohort_ad reports_phase02 reports reproduce_science validation all; do
   run_check "dryrun_$target" "${base[@]}" --dry-run "$target"
 done
 for change in code input params; do

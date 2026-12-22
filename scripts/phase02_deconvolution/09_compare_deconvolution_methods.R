@@ -313,7 +313,7 @@ write_tsv(map_sum, "09_auditoria_somas_amostras.tsv")
 log_status("input", "3methods_4cohorts", "PASS",
            paste(nrow(D), "linhas; 3 metodos x 4 coortes, oito tipos e ID correto"), nrow(D))
 
-# Gravar LONG harmonizado, para ser lido posteriormente pelo 02_deconvolution.Rmd.
+# Gravar LONG harmonizado, para ser lido posteriormente pelo 03_cellular_deconvolution.Rmd.
 write_tsv(D, "09_proportions_long_harmonized.tsv")
 
 # ---- 3. Diagnostico de estimativas zeradas, concentracao e variabilidade ----
@@ -1002,7 +1002,7 @@ notes <- c(
   "A regra de agregacao usa mediana <1% em >=2 metodos, >=3 coortes, apenas sensibilidade.",
   "Somar fracoes apos o ajuste NAO soluciona falta de identificabilidade do solver.",
   "Analise inferencial final exige auditar idade/sexo/PMI/RIN/regiao/batch etc.",
-  "Relatorio definitivo ainda sera reports/02_deconvolution.Rmd, depois do bMIND."
+  "Relatorio definitivo: scripts/reports/03_cellular_deconvolution.Rmd."
 )
 writeLines(notes, file.path(OUTPUT, "09_LEIA_ANTES_DE_INTERPRETAR.txt"), useBytes = TRUE)
 write_tsv(rbindlist(MANIFEST, use.names = TRUE, fill = TRUE), "09_input_manifest.tsv")

@@ -8,7 +8,7 @@ source("scripts/visualization/01_export_publication.R", encoding="UTF-8")
 args <- commandArgs(trailingOnly=TRUE)
 stopifnot(length(args)==0L || identical(args, "--publish"))
 publish <- identical(args, "--publish")
-root <- "logs/workflow/figure_review"
+root <- Sys.getenv("TCC_PHASE01_STAGE_ROOT", unset = "logs/workflow/figure_review")
 dir.create(root, recursive=TRUE, showWarnings=FALSE)
 stage <- tempfile("phase01_enrichment_", tmpdir=root)
 dir.create(stage)

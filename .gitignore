@@ -106,3 +106,8 @@ credentials.json
 # Local review packages (not analysis inputs)
 /tcc_pipeline_atualizado.zip
 /tcc_finalizacao_etapa1.zip
+
+# Pacotes ZIP locais de revisão (somente na raiz) e bytecode Python
+/*.zip
+__pycache__/
+*.py[cod]

@@ -18,7 +18,7 @@ publish <- identical(args, "--publish")
 COLOR_AD <- PLOT_PALETTES$disease[["AD"]]
 COLOR_HD <- PLOT_PALETTES$disease[["HD"]]
 COLOR_PD <- PLOT_PALETTES$disease[["PD"]]
-root <- "logs/workflow/figure_review"
+root <- Sys.getenv("TCC_PHASE01_STAGE_ROOT", unset = "logs/workflow/figure_review")
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 stage <- tempfile("phase01_priority_", tmpdir = root)
 dir.create(stage)

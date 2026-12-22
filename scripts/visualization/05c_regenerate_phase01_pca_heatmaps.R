@@ -29,7 +29,7 @@ recover <- length(recover_datasets)>0L
 allow_visual_tolerance <- "--allow-visual-tolerance" %in% args
 smoke_only <- "--smoke-test" %in% args
 stopifnot(!allow_visual_tolerance || recover, !smoke_only || length(args)==1L)
-root <- "logs/workflow/figure_review"
+root <- Sys.getenv("TCC_PHASE01_STAGE_ROOT", unset = "logs/workflow/figure_review")
 dir.create(root, recursive=TRUE, showWarnings=FALSE)
 stage <- tempfile("phase01_pca_heatmaps_", tmpdir=root)
 dir.create(stage)
