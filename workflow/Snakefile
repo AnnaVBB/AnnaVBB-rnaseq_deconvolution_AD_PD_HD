@@ -161,6 +161,39 @@ rule audit_global_pipeline:
         '--output-summary {output.summary:q} > {log:q} 2>&1'
 
 # =============================================================================
+# Fase 01: publicação somente gráfica, sobre resultados já existentes.
+# Executar separadamente de all/phase01/reproduce_science. As figuras originais
+# também são saídas de regras científicas; declaramos somente o manifesto aqui.
+# =============================================================================
+
+rule figures_phase01:
+    input:
+        'results/workflow/phase01_publication_manifest.tsv'
+
+rule publish_phase01_figures:
+    input:
+        runner='scripts/maintenance/29_publish_phase01_figures.py',
+        frozen_provenance='results/workflow/phase01_heatmap_provenance.tsv',
+        validator='scripts/maintenance/26_inventory_figure_exports.py',
+        style='scripts/visualization/00_plot_style.R',
+        export='scripts/visualization/01_export_publication.R',
+        generators=[
+            'scripts/visualization/02_regenerate_phase01_priority.R',
+            'scripts/visualization/03_regenerate_phase01_expression.R',
+            'scripts/visualization/04_regenerate_phase01_enrichment.R',
+            'scripts/visualization/05_regenerate_phase01_comparison_qc.R',
+            'scripts/visualization/05b_regenerate_phase01_integration.R',
+            'scripts/visualization/05c_regenerate_phase01_pca_heatmaps.R'
+        ]
+    output:
+        'results/workflow/phase01_publication_manifest.tsv'
+    log:
+        'logs/workflow/phase01_publication.log'
+    shell:
+        'mkdir -p logs/workflow && '
+        'python3 {input.runner:q} --manifest {output:q} > {log:q} 2>&1'
+
+# =============================================================================
 # Regeneração das figuras da Fase 02
 # =============================================================================
 

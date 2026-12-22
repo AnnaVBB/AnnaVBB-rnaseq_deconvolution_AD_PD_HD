@@ -40,11 +40,11 @@ A escolha final **não deve ser inferida de um único p-valor, de uma correlaç�
 
 | Coorte de Alzheimer | Papel final | Região / questão crítica |
 |:--|:--|:--|
-| GSE53697 | Reproduzir a análise de referência | DLPFC; conjunto pequeno, baixa potência de DE |
-| **GSE125583** | **Principal para as análises seguintes** | Giro fusiforme; maior capacidade analítica, mas região não idêntica à referência pré-frontal |
-| **ROSMAP** | **Validação externa / sensibilidade** | DLPFC/BA9, melhor compatibilidade anatômica; limitações de lote e metadados |
+| GSE53697 | Reproduzir a análise de referência | DLPFC, com conjunto pequeno e baixa potência de DE |
+| **GSE125583** | **Principal para as análises seguintes** | Giro fusiforme, com maior capacidade analítica, mas região não idêntica à referência pré-frontal |
+| **ROSMAP** | **Validação externa / sensibilidade** | DLPFC/BA9, com melhor compatibilidade anatômica, mas limitações de lote e metadados |
 
-<div class="tcc-interpretation"><strong>Decisão registrada no projeto:</strong> GSE125583 constitui a coorte principal de AD. ROSMAP é uma validação externa e não deve ser apresentada como coorte principal por engano. Essa decisão é operacional e multicritério; a divergência anatômica entre fusiforme, BA9 e referência Mathys BA10 permanece uma limitação importante.</div>
+<div class="tcc-interpretation"><strong>Decisão registrada no projeto:</strong> GSE125583 constitui a coorte principal de AD. ROSMAP é uma validação externa e não deve ser apresentada como coorte principal por engano. Essa decisão é operacional e multicritério. A divergência anatômica entre fusiforme, BA9 e referência Mathys BA10 permanece uma limitação importante.</div>
 
 # Critérios de comparação e metodologia resumida
 
@@ -83,10 +83,10 @@ rpt_gallery('results/phase01/core/figures/AD',regex='PCA|volcano|MA|heatmap',n=6
 ## Auditoria, composição da amostra e QC
 
 ```{r gse-qc}
-rpt_table('results/phase01/GSE125583/metadata/metadata_GSE125583.tsv',
-          'Estrutura dos metadados (amostra)',n=8)
-rpt_table('results/phase01/GSE125583/qc/sample_qc_summary.tsv',
-          'Métricas de QC por amostra (amostra)',n=12)
+rpt_group_counts('results/phase01/GSE125583/metadata/metadata_GSE125583.tsv',
+                 'Composição das amostras por grupo')
+rpt_qc_summary('results/phase01/GSE125583/qc/sample_qc_summary.tsv',
+               c('library_size','detected_genes','genes_count_ge_10','zero_fraction'))
 rpt_gallery('results/phase01/GSE125583/figures/qc',regex='PCA|library|sample|qc',n=7)
 ```
 
@@ -98,11 +98,11 @@ A ampliação amostral melhora potencialmente a precisão, mas não elimina a ne
 rpt_de_summary(c(GSE125583='results/phase01/GSE125583/deseq2/GSE125583_deseq2_results.tsv'))
 rpt_table('results/phase01/GSE125583/deseq2/GSE125583_deseq2_adjusted_results.tsv',
           'Resultado ajustado: idade/sexo e demais covariáveis do desenho (amostra)',
-          columns=c('GeneID','GeneSymbol','symbol','log2FoldChange','pvalue','padj'),n=12)
+          columns=c('GeneID','Symbol','log2FoldChange','pvalue','padj'),n=12)
 rpt_gallery('results/phase01/GSE125583/figures/deseq2',regex='MA|volcano|heatmap|adjust|effect',n=9)
 ```
 
-**Interpretação:** genes que preservam magnitude e direção sob ajuste oferecem evidência de estabilidade mais convincente. A redução da significância após ajuste também pode refletir menor precisão; não deve ser interpretada automaticamente como ausência de efeito biológico.
+**Interpretação:** genes que preservam magnitude e direção sob ajuste oferecem evidência de estabilidade mais convincente. A redução da significância após ajuste também pode refletir menor precisão e não deve ser interpretada automaticamente como ausência de efeito biológico.
 
 ## GSEA e ORA
 
@@ -121,6 +121,12 @@ Esta é a primeira comparação decisiva: a nova coorte precisa ser avaliada em 
 ```{r old-new-comp}
 rpt_table('results/phase01/GSE125583/comparison_AD/AD_dataset_characteristics.tsv',
           'Características comparadas',n=28)
+rpt_table('results/phase01/GSE125583/comparison_AD/AD_DEG_comparison.tsv',
+          'Expressão diferencial por coorte',n=20)
+rpt_table('results/phase01/GSE125583/comparison_AD/AD_old_vs_new_DEG_overlap.tsv',
+          'Sobreposição de DEGs entre AD original e alternativo',n=20)
+rpt_table('results/phase01/GSE125583/comparison_AD/AD_testable_universe_comparison.tsv',
+          'Universo gênico testável',n=20)
 rpt_gallery('results/phase01/GSE125583/figures/comparison_AD',regex='DEG|log2FC|concord|gene|venn|PCA',n=10)
 ```
 
@@ -131,12 +137,13 @@ rpt_gallery('results/phase01/GSE125583/figures/comparison_AD',regex='DEG|log2FC|
 ## Metadados, critérios de inclusão e efeitos de lote
 
 ```{r ros-qc}
-rpt_table('results/phase01/ROSMAP/metadata/metadata_ROSMAP.tsv',
-          'Estrutura dos metadados ROSMAP (amostra)',n=8)
+rpt_group_counts('results/phase01/ROSMAP/metadata/metadata_ROSMAP.tsv',
+                 'Composição das amostras ROSMAP por grupo')
+rpt_table('results/phase01/ROSMAP/audit/00_covariate_coverage.tsv','Cobertura de covariáveis',n=20)
 rpt_gallery('results/phase01/ROSMAP/figures/qc',regex='PCA|batch|library|sample',n=8)
 ```
 
-A maior compatibilidade de região cortical é favorável, mas o efeito de `sequencingBatch`, informações clínicas e restrições de idade e covariáveis precisam ser documentados. A PCA por lote tem função diagnóstica; sua separação não estabelece, por si, a magnitude do confundimento no modelo diferencial.
+A maior compatibilidade de região cortical é favorável, mas o efeito de `sequencingBatch`, informações clínicas e restrições de idade e covariáveis precisam ser documentados. A PCA por lote tem função diagnóstica. A separação dos grupos não estabelece, por si, a magnitude do confundimento no modelo diferencial.
 
 ## Expressão diferencial e ajuste
 
@@ -147,7 +154,7 @@ rpt_table('results/phase01/ROSMAP/deseq2/ROSMAP_deseq2_model_summary.tsv',
 rpt_gallery('results/phase01/ROSMAP/figures/deseq2',regex='volcano|MA|heatmap|adjust|stability|log2FC',n=10)
 ```
 
-**Interpretação:** a concordância entre modelo principal e ajustado é um critério central de robustez. O efeito do ajuste deve ser descrito nas tabelas de saída; não se deve inferir que um modelo com mais covariáveis é sempre superior independentemente de completude, equilíbrio e colinearidade.
+**Interpretação:** a concordância entre modelo principal e ajustado é um critério central de robustez. O efeito do ajuste deve ser descrito nas tabelas de saída. Não se deve inferir que um modelo com mais covariáveis é sempre superior independentemente de completude, equilíbrio e colinearidade.
 
 ## GSEA e estabilidade funcional
 
@@ -184,16 +191,18 @@ O alinhamento de vias deve ser discutido sem supor que categorias compartilhadas
 ```{r joint-adjusted}
 rpt_table('results/phase01/ROSMAP/comparison_GSE125583/AD_candidate_predefined_criteria_summary.tsv',
           'Quadro de critérios pré-definidos',n=28)
+rpt_table('results/phase01/ROSMAP/comparison_GSE125583/gene_level/AD_candidates_within_dataset_stability.tsv',
+          'Estabilidade interna após ajuste por covariáveis',n=20)
 rpt_gallery('results/phase01/ROSMAP/figures/comparison_GSE125583',regex='adjust|stability|covari|effect',n=8)
 ```
 
-É necessário distinguir magnitude, sinal e precisão do log2FC. O conjunto de covariáveis possível em ROSMAP pode diferir do GSE125583; comparações devem ser feitas considerando essa assimetria de metadados.
+É necessário distinguir magnitude, sinal e precisão do log2FC. O conjunto de covariáveis possível em ROSMAP pode diferir do GSE125583. As comparações devem ser feitas considerando essa assimetria de metadados.
 
 # Desempenho na deconvolução: parte da decisão de coorte
 
 ## Referência comum e os três algoritmos
 
-As coortes foram analisadas com a mesma referência snRNA-seq Mathys 2019 e oito tipos celulares: Ex, In, Ast, Oli, Opc, Mic, End e Per. Os métodos **MuSiC2, BisqueRNA e dtangle** foram avaliados em estabilidade, detecção de frações zero, concordância entre métodos e testes sintéticos. O dtangle **08e `pooled_counts`**, com 100 marcadores automáticos, ficou como fração principal; o **08g `donor_pseudobulk_mean_cpm`** é uma sensibilidade e não deve ser confundido com a alternativa `mean_nucleus_cpm` da própria etapa 08e.
+As coortes foram analisadas com a mesma referência snRNA-seq Mathys 2019 e oito tipos celulares: Ex, In, Ast, Oli, Opc, Mic, End e Per. Os métodos **MuSiC2, BisqueRNA e dtangle** foram avaliados em estabilidade, detecção de frações zero, concordância entre métodos e testes sintéticos. O dtangle **08e `pooled_counts`**, com 100 marcadores automáticos, ficou como fração principal. O **08g `donor_pseudobulk_mean_cpm`** é uma sensibilidade e não deve ser confundido com a alternativa `mean_nucleus_cpm` da própria etapa 08e.
 
 ## Diagnóstico de frações zero e dispersão
 
@@ -270,6 +279,29 @@ A decisão tem uma limitação substantiva: o GSE125583 representa o **giro fusi
 
 <div class="tcc-interpretation"><strong>Transição para o Relatório 03:</strong> o cenário principal deve usar AD = GSE125583, HD = GSE64810 e PD = GSE68719. Os modelos com AD = ROSMAP devem ser apresentados como cenário de validação, separadamente dos principais, e nunca como confirmação automática dos resultados.</div>
 
+# Integração transcriptômica com a coorte AD principal
+
+Após a decisão de coorte, o cenário principal utiliza GSE125583, HD e PD. As tabelas abaixo são da integração transcriptômica produzida na área isolada de reprodução. Elas não se confundem com a integração histórica que utilizou GSE53697, nem com o teste de conjunção de frações celulares.
+
+```{r final-transcriptomic-integration}
+rpt_table('results/reproduction_phase02/transcriptomic_integration/tables/final_AD_HD_PD_integration_summary.tsv',
+          'Resumo da integração transcriptômica final',n=30)
+rpt_table('results/reproduction_phase02/transcriptomic_integration/tables/final_testable_universe_summary.tsv',
+          'Universo testável no cenário principal',n=30)
+rpt_table('results/reproduction_phase02/transcriptomic_integration/tables/final_pairwise_overlap_summary.tsv',
+          'Sobreposição de genes por pares de doenças',n=30)
+rpt_table('results/reproduction_phase02/transcriptomic_integration/tables/final_threeway_regions.tsv',
+          'Regiões de interseção entre as três doenças',n=30)
+rpt_gallery('results/reproduction_phase02/transcriptomic_integration/plots',n=Inf)
+```
+
+# Galeria complementar
+
+```{r remaining-ad-figures}
+rpt_gallery('results/phase01/GSE125583/figures',n=Inf)
+rpt_gallery('results/phase01/ROSMAP/figures',n=Inf)
+```
+
 # Limitações e rastreabilidade
 
 - A comparação principal não torna equivalentes regiões cerebrais diferentes.
@@ -281,5 +313,7 @@ A decisão tem uma limitação substantiva: o GSE125583 representa o **giro fusi
 rpt_table('results/phase01/GSE125583/visualization/phase01b_figures_audit.tsv','Auditoria das figuras GSE125583',n=25)
 rpt_table('results/phase01/ROSMAP/visualization/phase01c_figures_audit.tsv','Auditoria das figuras ROSMAP',n=42)
 ```
+
+**Nota de preservação:** o heatmap histórico do GSE125583 foi mantido sem reconstrução após a auditoria da recuperação do modelo. Nenhuma tabela histórica de expressão diferencial foi substituída.
 
 **Fontes:** `results/phase01/GSE125583/`, `results/phase01/ROSMAP/`, `results/phase02/method_comparison/` e `results/deconvolution/Integrated_Comparison/09/`. Nenhuma regressão, deconvolução ou GSEA é recalculada pelo relatório.

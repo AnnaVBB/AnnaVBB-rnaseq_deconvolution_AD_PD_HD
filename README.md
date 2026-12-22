@@ -1,61 +1,51 @@
-# TCC — Análise integrativa da composição celular em Alzheimer, Parkinson e Huntington
+# Análise integrativa da expressão gênica e da composição celular em Alzheimer, Parkinson e Huntington
 
-Este repositório reúne análises transcriptômicas de dados públicos de *bulk RNA-seq* das doenças de Alzheimer (AD), Parkinson (PD) e Huntington (HD). A deconvolução utiliza uma referência comum de *snRNA-seq* do córtex pré-frontal (Mathys et al., 2019) e compara **MuSiC/MuSiC2, BisqueRNA e dtangle**. O **bMIND** foi avaliado em caráter exploratório.
+Trabalho de Conclusão de Curso (TCC) que integra dados de *bulk RNA-seq* de doenças neurodegenerativas com uma referência de *snRNA-seq* do córtex pré-frontal (Mathys et al., 2019). O estudo compara expressão diferencial, enriquecimento funcional e composição celular inferida por MuSiC/MuSiC2, BisqueRNA e dtangle. bMIND foi avaliado como análise exploratória.
 
-> **Limite de reprodutibilidade:** o workflow atual automatiza etapas da Fase 01, a preparação da referência, auditorias, visualizações e relatórios. As análises históricas de deconvolução, os modelos ajustados e a inferência transdiagnóstica dependem, em parte, de resultados intermediários preservados. Portanto, executar `all` **não** reproduz todo o estudo desde os FASTQ nem recalcula necessariamente os algoritmos e modelos 06–14.
+## Dados e desenho do estudo
 
-## Coortes e decisões analíticas
+| Coorte | Doença | Papel |
+|---|---|---|
+| GSE53697 | Alzheimer (AD) | Núcleo inicial; comparação para seleção da coorte AD |
+| GSE125583 | AD | Coorte principal (região fusiforme; 289 amostras preparadas, 288 elegíveis no modelo ajustado) |
+| ROSMAP | AD | Validação/sensibilidade (DLPFC; limitações de lote e ajuste) |
+| GSE64810 | Huntington (HD) | Coorte principal |
+| GSE68719 | Parkinson (PD) | Coorte principal |
 
-| Coorte | Doença | Papel no estudo | Observação |
-|---|---|---|---|
-| GSE53697 | AD | Reprodução inicial (Fase 01) | Não é a coorte AD principal das análises finais. |
-| GSE125583 | AD | **Principal** | Região fusiforme; 289 amostras na preparação, 288 elegíveis em análises ajustadas. |
-| ROSMAP | AD | **Validação/sensibilidade** | DLPFC, com maior compatibilidade anatômica e limitações de lote/ajuste. |
-| GSE64810 | HD | Principal | Compartilha 44 controles de origem com PD. |
-| GSE68719 | PD | Principal | Compartilha 44 controles de origem com HD. |
+HD e PD compartilham 44 controles de origem. A inferência conjunta considera essa dependência. No dtangle, a configuração principal é 08e (`pooled_counts`); 08g (`donor_pseudobulk_mean_cpm`) avalia sensibilidade. As proporções são contribuições relativas inferidas, não contagens absolutas de células.
 
-No dtangle, a configuração **08e `pooled_counts`** é a principal; a **08g `donor_pseudobulk_mean_cpm`** é uma análise de sensibilidade. As interpretações transdiagnósticas consideram a dependência decorrente dos controles compartilhados de HD/PD. As estimativas representam contribuições relativas inferidas, **não** contagens absolutas de células.
-
-## Estrutura do repositório
+## Organização
 
 ```text
 scripts/
-  phase01/                  # núcleo inicial: GSE53697, HD e PD
-  phase01b_GSE125583/      # AD principal e comparação com GSE53697
-  phase01c_ROSMAP/         # AD de validação
-  phase02_deconvolution/   # referência, métodos, modelos e auditorias
-  visualization/           # geração, padronização e validação de figuras
-  reports/                 # três relatórios HTML e recursos comuns
-  maintenance/             # verificações e auditorias
+  phase01/                   # expressão diferencial do núcleo inicial
+  phase01b_GSE125583/        # coorte AD principal e comparação
+  phase01c_ROSMAP/           # coorte AD de validação
+  phase02_deconvolution/     # referência, deconvolução, modelos e auditorias
+  visualization/             # estilo, exportação e regeneração de figuras
+  reports/                   # três relatórios R Markdown
+  maintenance/               # testes, auditorias e reprodução isolada
 workflow/
-  Snakefile                # ponto de entrada do workflow atual
-  Snakefile_phase01*.smk   # módulos transcriptômicos
-  Snakefile_phase02*.smk   # módulos de referência e deconvolução
-  phase02_*_rules.smk      # regras auxiliares da Fase 02
-  Snakefile_reports.smk    # renderização dos relatórios
-data/raw/                  # matrizes públicas de entrada
-data/reference/mathys2019/ # arquivos de referência; podem ser restritos
-data/processed/            # intermediários locais, inclusive históricos
-results/                   # resultados, figuras e auditorias
-logs/                      # registros locais de execução
-environment.yaml           # ambiente-base Conda, não é lockfile completo
-renv.lock                  # versões R a reconciliar com o ambiente validado
+  Snakefile                  # ponto de entrada único
+  Snakefile_phase01*.smk     # módulos transcriptômicos
+  Snakefile_phase02*.smk     # referência e deconvolução
+  Snakefile_reproduce_phase02.smk
+  Snakefile_reports.smk
+data/                        # insumos locais (brutos, processados e referência)
+results/                     # saídas locais, históricas e reproduzidas
+logs/                        # registros de execução
+backups/                     # cópias locais de segurança
+environment.yaml              # ambiente-base Conda
+renv.lock                     # dependências R registradas
 ```
 
-Use **`workflow/Snakefile` explicitamente** em todos os comandos. Se ainda existir um `Snakefile` na raiz, não o confunda com o orquestrador atual. Os módulos `.smk` continuam necessários: não é preciso reuni-los em um arquivo único.
+Os módulos são necessários e importados por `workflow/Snakefile`. Não é necessário concatená-los. Execute os comandos na raiz do projeto.
 
 ## Ambiente computacional
 
-As versões observadas durante a auditoria de **16/11/2026** foram:
+O ambiente usado no estudo é `rnaseq_deconv`, com R 4.3.3, Python 3.14.7 e Snakemake 9.26.1. O YAML descreve o ambiente-base e o lockfile registra 218 pacotes R, incluindo DESeq2 1.42.1, MuSiC 1.0.0, BisqueRNA 1.0.5, dtangle 2.0.10 e MIND 0.3.3. São versões registradas, não uma comprovação de instalação em ambiente limpo.
 
-| Componente | Versão observada |
-|---|---|
-| R | 4.3.3 |
-| Python | 3.14.7 |
-| Snakemake | 9.26.1 |
-| Conda (ambiente ativo) | `rnaseq_deconv` |
-
-O `environment.yaml` fornece uma **base de instalação** compatível com essas versões principais, mas **não é uma exportação exata do ambiente que gerou os resultados**. O inventário do Conda em execução foi salvo em `logs/workflow/99_ambiente_conda_atual.yaml` (diretório normalmente ignorado pelo Git). Para uma instalação nova, use-o apenas como referência após conferir dependências e compatibilidade:
+Em uma instalação nova:
 
 ```bash
 conda env create -f environment.yaml
@@ -63,105 +53,134 @@ conda activate rnaseq_deconv
 Rscript -e 'renv::status()'
 ```
 
-**Pendência conhecida:** a auditoria identificou diferenças de versão/origem em 25 pacotes R em relação ao `renv.lock`. O arquivo também pode não abranger todos os pacotes de métodos especializados (MuSiC2, BisqueRNA, dtangle, MIND/bMIND). **Não execute `renv::snapshot()` nem `renv::restore()` automaticamente**: primeiro confronte o lockfile com o ambiente validado e teste a instalação em um ambiente separado. Recriar um ambiente Conda a partir do YAML ainda requer teste de resolução das dependências.
+A resolução Conda foi testada, mas a restauração integral dos pacotes R em ambiente limpo ainda não. O ambiente validado pode emitir aviso de divergência com o lockfile. Não execute `renv::snapshot()` ou `renv::restore()` sobre o ambiente científico validado sem conferir as diferenças. Uma reconstrução independente deve ser testada em outro ambiente.
 
-Para registrar o estado de uma execução:
+Para registrar o ambiente ativo:
 
 ```bash
 Rscript --version
 python --version
 snakemake --version
+Rscript -e 'renv::status(); sessionInfo()'
 git rev-parse HEAD
 git status --short
 ```
 
-O hash do commit identifica apenas os arquivos efetivamente versionados; modificações locais não commitadas e dados externos precisam de registro adicional.
+## Insumos necessários
 
-## Verificação do Snakefile
+A execução depende de matrizes bulk preparadas, metadados/covariáveis aprovados, dados de referência Mathys preparados, e artefatos históricos preservados. O manifesto local de ordem das amostras PD é reconstruído pelo workflow quando os mapeamentos de identidade necessários estão disponíveis. Os 44 controles compartilhados são verificados por identidade canônica.
 
-Execute os comandos **na raiz do repositório**. As seguintes inspeções não reprocessam dados:
+Não publique dados sujeitos a autorização (ROSMAP/Mathys), identificadores internos, metadados restritos ou credenciais. Arquivos externos devem ser obtidos conforme os respectivos termos de acesso. Os resultados, logs e backups locais não fazem parte da distribuição de código.
+
+## Execução e auditoria
+
+Comece sempre pela simulação. A ausência de jobs pendentes não prova, isoladamente, equivalência científica.
 
 ```bash
-# Conferência prévia dos caminhos do workflow
+conda activate rnaseq_deconv
 python3 scripts/maintenance/20_preflight_global.py
-
-# Verificação global sem execução
-snakemake -s workflow/Snakefile --cores 1 --dry-run all
-
-# Diagnóstico de alterações de regras, entradas e parâmetros
-snakemake -s workflow/Snakefile --cores 1 --list-changes code all
-snakemake -s workflow/Snakefile --cores 1 --list-changes input all
-snakemake -s workflow/Snakefile --cores 1 --list-changes params all
-
-# Inventário de status e proveniência
-snakemake -s workflow/Snakefile --cores 1 --summary all
+snakemake -s workflow/Snakefile --cores 1 --list-rules
+snakemake -s workflow/Snakefile --cores 1 -n all
 ```
 
-Em **16/11/2026**, o DAG foi construído, os alvos de figuras e bMIND constavam como atualizados, e `--list-changes input all` não retornou arquivos. A auditoria de 133 saídas identificou **89 saídas previstas para atualização** (incluindo alterações de parâmetros e dependências propagadas) e **duas auditorias gráficas com código de regra modificado**. Isso **não significa que 89 resultados estejam incorretos**, mas impede recomendar a reexecução global sem revisar o plano.
-
-**Não rode `all` diretamente antes de conferir o `--dry-run`**: ele pode regenerar dados da Fase 01 e preparar novamente a referência Mathys. A execução integral e o uso de `--forceall`, `--touch` ou limpeza de metadados não são procedimentos de auditoria neutros.
-
-## Alvos do workflow
+| Alvo | Finalidade |
+|---|---|
+| `phase01`, `phase01b`, `phase01c` | Etapas transcriptômicas por conjunto de coortes |
+| `phase02_reference` | Preparação e auditoria da referência |
+| `phase02_main` | Auditorias de identidade e resultados da deconvolução |
+| `reproduce_science` | Reprodução isolada dos métodos/modelos comparados |
+| `validation` | Auditoria global e equivalência histórica |
+| `figures_phase01` | Regeneração gráfica a partir de insumos existentes (sem recuperação de modelos) |
+| `figures_phase02` | Figuras e auditorias da deconvolução |
+| `phase02_bmind` | Diagnósticos/figuras exploratórias de resultados existentes (não executa MCMC) |
+| `reports` | Três relatórios HTML e auditoria estrutural |
+| `all` | Integração, reprodução e auditoria global, e relatórios |
 
 ```bash
-# Etapas transcriptômicas e preparação da referência (somente simulação)
-snakemake -s workflow/Snakefile --cores 1 -n phase01
-snakemake -s workflow/Snakefile --cores 1 -n phase01b
-snakemake -s workflow/Snakefile --cores 1 -n phase01c
-snakemake -s workflow/Snakefile --cores 1 -n phase02_reference
-
-# Auditorias e visualizações da Fase 02
-snakemake -s workflow/Snakefile --cores 1 -n phase02_main
-snakemake -s workflow/Snakefile --cores 1 -n figures_phase02
-
-# Painel bMIND: revisão de resultados já existentes, sem executar MCMC
-snakemake -s workflow/Snakefile --cores 1 -n phase02_bmind
-
-# Relatórios consolidados
+snakemake -s workflow/Snakefile --cores 1 -n reproduce_science
+snakemake -s workflow/Snakefile --cores 1 -n validation
 snakemake -s workflow/Snakefile --cores 1 -n reports
+bash scripts/maintenance/22_test_workflow.sh
 ```
 
-O alvo `figures_phase02` foi validado com **15/15 etapas concluídas**; isso atesta execução e auditorias programadas, não valida por si só a interpretação científica. Verifique que a regra ainda consta no Snakefile local, pois sua inclusão ocorreu durante a consolidação do workflow.
+Execute um alvo científico sem `-n` somente após revisar os jobs previstos e confirmar disponibilidade dos insumos. Não force o workflow completo por rotina.
 
-Os relatórios atualmente integrados são:
+### Reprodução científica
 
-- `results/reports/01_phase01_complete.html` — análise transcriptômica inicial;
-- `results/reports/02_ad_cohort_evaluation.html` — seleção das coortes de AD;
-- `results/reports/03_cellular_deconvolution.html` — deconvolução, comparação de métodos, modelos e bMIND exploratório.
+Os resultados da reprodução permanecem separados dos históricos em `results/reproduction_phase02/`. Na validação de dezembro de 2026, a comparação de 38 campos de oito tabelas de MuSiC2, BisqueRNA, dtangle, modelos ajustados e inferência conjunta obteve:
 
-Para atualizar **somente os HTMLs** após uma revisão intencional das tabelas, utilize o renderizador dos relatórios e o validador, sem disparar os modelos científicos:
+- 20 campos idênticos; 18 numericamente equivalentes.
+- Nenhum campo exigindo revisão (tolerância absoluta de 1e-10).
+- A ordem histórica das amostras de GSE68719 foi restaurada, preservando a execução estocástica de MuSiC2.
+
+A auditoria também verifica 48 comparações numéricas de quatro coortes, a identidade canônica de 44 controles compartilhados e quatro verificações de proveniência de dtangle 08e.
+
+Arquivos principais: `results/reproduction_phase02/comparison_with_historical.tsv`, `results/workflow/final_pipeline_audit.tsv` e `results/workflow/final_pipeline_summary.md`.
+
+### Figuras padronizadas (sem refazer modelos)
+
+As figuras usam PNG de 600 dpi e PDF, com AD roxo, HD azul e PD rosa. Na revisão de dezembro de 2026, 192 pares passaram pela verificação técnica de cabeçalho/resolução. Isso não certifica a qualidade visual ou o conteúdo científico.
+
+O alvo da Fase 01 gera em staging os 91 pares revisados, valida-os, preserva as versões anteriores em `backups/` e publica somente depois de todos os seis regeneradores passarem. Os três heatmaps (HD, PD e GSE125583) são excluídos da regeneração gráfica por decisão metodológica: a reconstrução isolada dos modelos não passou nas verificações de equivalência. Na execução científica final de dezembro de 2026, os três PNGs e o PDF de GSE125583 permaneceram idênticos aos históricos (SHA-256); os PDFs de HD e PD foram regenerados e os originais não foram recuperados. Os dois PDFs não são certificados como idênticos aos históricos. A publicação não ajusta modelos.
+
+Antes de executar o alvo, disponibilize o registro local de proveniência dos seis arquivos (descrito abaixo).
 
 ```bash
-python3 scripts/maintenance/21_preflight_reports.py
-Rscript scripts/reports/render_tcc_reports.R --one all --root .
+snakemake -s workflow/Snakefile --cores 1 -n figures_phase01
+snakemake -s workflow/Snakefile --cores 1 figures_phase01
+python3 scripts/maintenance/29_publish_phase01_figures.py --check-published
+python3 scripts/maintenance/26_inventory_figure_exports.py
+```
+
+**Ordem após uma reexecução científica:** finalize antes as etapas científicas, depois execute separadamente o alvo gráfico e os relatórios. Não rode `figures_phase01` junto de `all`, `phase01*` ou `reproduce_science`: alguns produtores científicos também escrevem nas pastas de figuras. O manifesto do alvo gráfico é uma saída independente, não uma segunda regra proprietária dos mesmos PNG/PDF. Após mudança de tabelas ou nova execução científica, force explicitamente a publicação gráfica, pois o alvo não rastreia os produtores científicos para evitar refits.
+
+```bash
+# Depois de concluir e validar a execução científica, simule:
+snakemake -s workflow/Snakefile --cores 1 -n figures_phase01 --forcerun publish_phase01_figures
+# Confira que somente a publicação gráfica é prevista; então execute:
+snakemake -s workflow/Snakefile --cores 1 figures_phase01 --forcerun publish_phase01_figures
+python3 scripts/maintenance/29_publish_phase01_figures.py --check-published
+```
+
+O manifesto de 188 arquivos registra SHA-256 e distingue os 182 arquivos regenerados, quatro arquivos históricos idênticos e dois PDFs regenerados preservados. O registro local `results/workflow/phase01_heatmap_provenance.tsv` guarda os hashes originais e os hashes das versões preservadas; é um insumo necessário do alvo gráfico. Ele deve ser preservado junto aos seis arquivos e ao manifesto anterior. A opção explícita `--record-frozen-provenance --accept-regenerated-pdfs` registra a situação, apenas depois de inspeção visual dos dois PDFs e com o manifesto anterior intacto, sem regenerar figuras. A publicação recusa heatmaps alterados em execuções posteriores; recupere as versões registradas dos backups, sem sobrescrever o registro de proveniência. Não se deve usar `--recover-heatmaps` na publicação final. As auditorias não substituem a leitura visual e a revisão de privacidade.
+
+### Relatórios
+
+Os três HTMLs consolidados são:
+
+- `results/reports/01_phase01_complete.html`: análise transcriptômica inicial.
+- `results/reports/02_ad_cohort_evaluation.html`: avaliação das coortes AD.
+- `results/reports/03_cellular_deconvolution.html`: deconvolução, modelos e integração.
+
+O renderizador lê as tabelas e figuras existentes. Não recalcula modelos; por isso, os insumos científicos não são dependências automáticas do alvo `reports`. Depois de mudar resultados/figuras, atualize os relatórios explicitamente:
+
+```bash
+python3 scripts/maintenance/27_inventory_report_inputs.py
+unset TCC_REPORT_PREVIEW_ROOT
+snakemake -s workflow/Snakefile --cores 1 -n reports --forcerun rpt_render_phase01 rpt_render_cohort_ad rpt_render_phase02
+snakemake -s workflow/Snakefile --cores 1 reports --forcerun rpt_render_phase01 rpt_render_cohort_ad rpt_render_phase02
 python3 scripts/maintenance/21_validate_reports.py
 ```
 
-As regras de relatório rastreiam seus scripts e arquivos de estilo, mas não necessariamente todas as alterações nos TSVs históricos. A auditoria em `results/reports/21_reports_audit.tsv` verifica disponibilidade e estrutura, não reproduz os modelos estatísticos.
+Para regenerar sem forçar os três relatórios, use os alvos específicos `reports_phase01`, `reports_cohort_ad` e `reports_phase02`. Se utilizar prévias do script 28, regenere e valide as prévias após mudar as imagens. Os HTMLs foram tecnicamente aprovados (28, 76 e 98 imagens; zero avisos de dados/colunas), mas exigem revisão científica, visual e de privacidade antes da divulgação.
 
-## Resultados históricos e limites de reprodução
+## Limites da reprodução
 
-- **Preserve** `data/processed/deconvolution/`, `results/deconvolution/` e os objetos preparados de Mathys: são entradas reais de etapas posteriores e podem não constar no Git.
-- Os algoritmos MuSiC2, dtangle e BisqueRNA, os modelos ajustados, a inferência conjunta e as análises bMIND/MCMC **não são todos reestimados** pelo alvo geral. Parte do fluxo apenas valida ou visualiza tabelas produzidas anteriormente.
-- FASTQ/Salmon e quantificação de reads não integram o workflow geral atualmente documentado.
-- Os 44 controles compartilhados HD/PD não constituem replicações independentes.
-- Dados controlados de ROSMAP/Mathys, matrizes extensas, arquivos de acesso restrito e históricos locais **não devem ser enviados inadvertidamente ao GitHub**.
-- As figuras usam AD roxo, PD rosa e HD azul; prefira PNG de alta resolução e PDF vetorial quando disponíveis.
-
-Para detalhes de rastreabilidade, consulte `results/workflow/final_pipeline_audit.tsv`, `results/workflow/final_pipeline_summary.md`, os arquivos `*_figure_audit.tsv` e as notas de limitações.
+- Não foi demonstrada reprodução a partir de FASTQ/Salmon ou em ambiente inteiramente limpo.
+- Não foi demonstrada reprodução independente do MCMC de bMIND.
+- A equivalência documentada cobre os campos e tabelas comparados, não todas as possíveis saídas.
+- Dados preparados e artefatos históricos continuam necessários. Os controles compartilhados de HD/PD não são replicações independentes.
+- O código está separado dos resultados e dados locais. Publicar o código não equivale a publicar todos os insumos.
 
 ## Controle de versão
 
-Revise o estado local antes de publicar alterações:
+Revise alterações e arquivos rastreados antes de enviar ao Git. Não envie arquivos grandes, dados controlados, resultados locais, backups, caches ou pacotes ZIP de manutenção.
 
 ```bash
 git status --short
-git fetch origin
-git rev-list --left-right --count origin/main...HEAD
+git diff --stat
+git diff --check
+git ls-files data results logs backups workflow/manifests
 ```
 
-Inclua em cada commit somente os arquivos intencionais. Como `results/`, `logs/` e arquivos grandes são ignorados, a publicação do código **não equivale** à publicação de todos os insumos e resultados necessários para reproduzir o estudo. Guarde os registros de auditoria e os caminhos de obtenção dos dados separadamente.
-
-## Dados, créditos e documentação
-
-Os dados são provenientes de estudos públicos (GEO) e de recursos sujeitos aos respectivos termos de acesso, incluindo ROSMAP e Mathys et al. (2019). Consulte as publicações e os depósitos originais para descrições das amostras, citações e condições de uso. A redação científica deve distinguir proporções inferidas, expressão específica de tipo celular e quantidade absoluta de células.
+Consulte os depósitos das coortes e a publicação de Mathys et al. (2019) para descrições, citações e condições de uso.

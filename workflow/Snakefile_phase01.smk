@@ -93,7 +93,7 @@ rule qc_and_pca:
 
 rule differential_expression:
     input:
-        qc=rules.qc_and_pca.output,
+        qc=expand("results/phase01/core/qc/counts_{disease}_DE_filtered.tsv", disease=["AD", "HD", "PD"]),
         metadata=rules.prepare_metadata.output,
         gene_master=rules.harmonize_genes.output,
         script=f"{BASE}/05_deseq2.R",
@@ -109,7 +109,7 @@ rule differential_expression:
 
 rule functional_enrichment:
     input:
-        deg=rules.differential_expression.output,
+        deg=expand("results/phase01/core/deseq2/{disease}_deseq2_results.tsv", disease=["AD", "HD", "PD"]) + ["results/phase01/core/deseq2/deseq2_summary.tsv"],
         script=f"{BASE}/06_pathway_enrichment.R",
         style=STYLE
     output:
@@ -124,7 +124,7 @@ rule functional_enrichment:
 
 rule integrate_diseases:
     input:
-        deg=rules.differential_expression.output,
+        deg=expand("results/phase01/core/deseq2/{disease}_deseq2_results.tsv", disease=["AD", "HD", "PD"]) + ["results/phase01/core/deseq2/deseq2_summary.tsv"],
         enrichment=rules.functional_enrichment.output,
         script=f"{BASE}/07_cross_disease_integration.R",
         style=STYLE
